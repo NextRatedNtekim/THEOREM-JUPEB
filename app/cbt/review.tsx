@@ -33,18 +33,12 @@ export default function CbtReviewScreen() {
       </View>
     );
   }
-  const handleBack = () => {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace("/(tabs)");
-  }
-  };
+
   return (
     <View style={styles.root}>
       <GlassBackground />
       <View style={[styles.topbar, { paddingTop: insets.top + 14 }]}>
-        <Pressable style={styles.backBtn} onPress={handleBack}>
+        <Pressable style={styles.backBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/cbt'))}>
           <ChevronLeft size={18} color={GlassColors.ink} strokeWidth={2} />
         </Pressable>
         <Text style={styles.topbarTitle}>Review answers</Text>

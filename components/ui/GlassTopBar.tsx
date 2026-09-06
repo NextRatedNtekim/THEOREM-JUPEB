@@ -10,19 +10,20 @@ type Props = {
   title: string;
   rightIcon?: React.ComponentType<any>;
   onRightPress?: () => void;
+  /** Where to go if there's no screen to go back to (e.g. after a dev reload). Defaults to Home. */
+  fallbackHref?: string;
 };
 
 /** Matches .topbar across Study Notes, Practice Questions, Topic Questions. */
-export function GlassTopBar({ title, rightIcon: RightIcon, onRightPress }: Props) {
+export function GlassTopBar({ title, rightIcon: RightIcon, onRightPress, fallbackHref = '/(tabs)' }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
   const handleBack = () => {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace("/(tabs)");
-  }
-};
+    if (router.canGoBack()) router.back();
+    else router.replace(fallbackHref as any);
+  };
+
   return (
     <View style={[styles.row, { paddingTop: insets.top + 14 }]}>
       <GlassSurface borderRadius={14} style={styles.btnSurface}>

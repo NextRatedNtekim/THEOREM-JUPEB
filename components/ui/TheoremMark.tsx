@@ -1,4 +1,5 @@
-import { Image, StyleSheet, View, ViewStyle } from 'react-native';
+import React from 'react';
+import { View, Image, StyleSheet, ViewStyle } from 'react-native';
 import { Logo } from '../../constants/assets';
 import { Colors } from '../../constants/colors';
 
@@ -22,7 +23,7 @@ export function TheoremMark({ size = 64, variant = 'green', style }: Props) {
     return (
       <Image
         source={source}
-        style={[{ width: size, height: size }]}
+        style={[{ width: size, height: size }, style]}
         resizeMode="contain"
       />
     );

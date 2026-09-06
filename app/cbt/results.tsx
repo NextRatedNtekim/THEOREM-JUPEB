@@ -68,22 +68,22 @@ export default function CbtResultsScreen() {
 
       <View style={styles.content}>
         <View style={styles.ringWrap}>
-          <Svg width={160} height={160} viewBox="0 0 160 160">
-            <Circle cx={80} cy={80} r={RING_RADIUS} fill="none" stroke="rgba(43,46,35,0.1)" strokeWidth={10} />
-            <AnimatedCircle
-              cx={80}
-              cy={80}
-              r={RING_RADIUS}
-              fill="none"
-              stroke={GlassColors.lime}
-              strokeWidth={10}
-              strokeLinecap="round"
-              strokeDasharray={RING_CIRCUMFERENCE}
-              strokeDashoffset={ringOffset}
-              rotation={-90}
-              origin="80,80"
-            />
-          </Svg>
+          <View style={{ transform: [{ rotate: '-90deg' }] }}>
+            <Svg width={160} height={160} viewBox="0 0 160 160">
+              <Circle cx={80} cy={80} r={RING_RADIUS} fill="none" stroke="rgba(43,46,35,0.1)" strokeWidth={10} />
+              <AnimatedCircle
+                cx={80}
+                cy={80}
+                r={RING_RADIUS}
+                fill="none"
+                stroke={GlassColors.lime}
+                strokeWidth={10}
+                strokeLinecap="round"
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={ringOffset}
+              />
+            </Svg>
+          </View>
           <View style={styles.ringCenter}>
             <Text style={styles.ringPct}>{percent}%</Text>
             <Text style={styles.ringSub}>{correct} / {session.questions.length} correct</Text>

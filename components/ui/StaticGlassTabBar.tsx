@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   fill: {
-    ...StyleSheet.absoluteFill,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255,255,255,0.55)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.6)',

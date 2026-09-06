@@ -18,13 +18,7 @@ type Props = {
 export function AuthHeader({ title }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const handleBack = () => {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace("/(tabs)");
-  }
-};
+
   return (
     <LinearGradient
       colors={[...Gradients.header]}
@@ -32,7 +26,11 @@ export function AuthHeader({ title }: Props) {
       end={{ x: 1, y: 1 }}
       style={[styles.container, { paddingTop: insets.top + 12 }]}
     >
-      <Pressable onPress={handleBack} hitSlop={12} style={styles.back}>
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)/welcome'))}
+        hitSlop={12}
+        style={styles.back}
+      >
         <Text style={styles.backChevron}>‹</Text>
       </Pressable>
       <Text style={styles.title}>{title}</Text>

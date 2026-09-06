@@ -55,18 +55,12 @@ export default function ExamSimulationScreen() {
     }
     router.push('/cbt/active');
   };
-  const handleBack = () => {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace("/(tabs)");
-  }
-};
+
   return (
     <View style={styles.root}>
       <GlassBackground variant="dark" />
       <View style={[styles.topbar, { paddingTop: insets.top + 14 }]}>
-        <Pressable style={styles.backBtn} onPress={handleBack}>
+        <Pressable style={styles.backBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/cbt'))}>
           <ChevronLeft size={18} color="#fff" strokeWidth={2} />
         </Pressable>
         <Text style={styles.topbarTitle}>JUPEB exam simulation</Text>

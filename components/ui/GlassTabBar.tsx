@@ -1,8 +1,10 @@
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
+import React from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BarChart3, BookOpen, ClipboardList, Home, User } from 'lucide-react-native';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { Platform } from 'react-native';
+import { Home, BookOpen, ClipboardList, BarChart3, User } from 'lucide-react-native';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { GlassColors } from '../../constants/glass-colors';
 import { Typography } from '../../constants/typography';
 
@@ -82,7 +84,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   fill: {
-    ...StyleSheet.absoluteFill,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255,255,255,0.55)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.6)',

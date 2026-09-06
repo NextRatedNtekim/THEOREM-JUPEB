@@ -74,22 +74,22 @@ export default function StudyNotesTopicScreen() {
                 </Text>
               </View>
               <View style={styles.ring}>
-                <Svg width={48} height={48} viewBox="0 0 48 48">
-                  <Circle cx={24} cy={24} r={RING_RADIUS} fill="none" stroke="rgba(23,52,4,0.18)" strokeWidth={4} />
-                  <Circle
-                    cx={24}
-                    cy={24}
-                    r={RING_RADIUS}
-                    fill="none"
-                    stroke="#173404"
-                    strokeWidth={4}
-                    strokeLinecap="round"
-                    strokeDasharray={RING_CIRCUMFERENCE}
-                    strokeDashoffset={ringOffset}
-                    rotation={-90}
-                    origin="24,24"
-                  />
-                </Svg>
+                <View style={{ transform: [{ rotate: '-90deg' }] }}>
+                  <Svg width={48} height={48} viewBox="0 0 48 48">
+                    <Circle cx={24} cy={24} r={RING_RADIUS} fill="none" stroke="rgba(23,52,4,0.18)" strokeWidth={4} />
+                    <Circle
+                      cx={24}
+                      cy={24}
+                      r={RING_RADIUS}
+                      fill="none"
+                      stroke="#173404"
+                      strokeWidth={4}
+                      strokeLinecap="round"
+                      strokeDasharray={RING_CIRCUMFERENCE}
+                      strokeDashoffset={ringOffset}
+                    />
+                  </Svg>
+                </View>
                 <Text style={styles.ringPct}>{Math.round(progress * 100)}%</Text>
               </View>
             </View>

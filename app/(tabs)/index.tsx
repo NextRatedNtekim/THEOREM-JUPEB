@@ -1,14 +1,15 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import React from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, ClipboardCheck, Crown, FileText, HelpCircle, Leaf, NotebookText } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
+import { Bell, Leaf, NotebookText, HelpCircle, FileText, ClipboardCheck, Crown } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassColors } from '../../constants/glass-colors';
-import { usePremium } from '../../store/PremiumContext';
 import { useStreak } from '../../store/StreakContext';
+import { usePremium } from '../../store/PremiumContext';
 
 const RING_RADIUS = 24;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -56,22 +57,22 @@ export default function HomeScreen() {
               <Text style={styles.streakSub}>Keep it going</Text>
             </View>
             <View style={styles.ring}>
-              <Svg width={56} height={56} viewBox="0 0 56 56">
-                <Circle cx={28} cy={28} r={RING_RADIUS} fill="none" stroke="rgba(23,52,4,0.18)" strokeWidth={5} />
-                <Circle
-                  cx={28}
-                  cy={28}
-                  r={RING_RADIUS}
-                  fill="none"
-                  stroke="#173404"
-                  strokeWidth={5}
-                  strokeLinecap="round"
-                  strokeDasharray={RING_CIRCUMFERENCE}
-                  strokeDashoffset={ringOffset}
-                  // rotation={-90}
-                  // origin="28,28"
-                />
-              </Svg>
+              <View style={{ transform: [{ rotate: '-90deg' }] }}>
+                <Svg width={56} height={56} viewBox="0 0 56 56">
+                  <Circle cx={28} cy={28} r={RING_RADIUS} fill="none" stroke="rgba(23,52,4,0.18)" strokeWidth={5} />
+                  <Circle
+                    cx={28}
+                    cy={28}
+                    r={RING_RADIUS}
+                    fill="none"
+                    stroke="#173404"
+                    strokeWidth={5}
+                    strokeLinecap="round"
+                    strokeDasharray={RING_CIRCUMFERENCE}
+                    strokeDashoffset={ringOffset}
+                  />
+                </Svg>
+              </View>
               <Text style={styles.ringPct}>{Math.round(dailyGoalProgress * 100)}%</Text>
             </View>
           </View>

@@ -1,6 +1,6 @@
-import { Building2, Check, ChevronRight, IceCream, JapaneseYenIcon, MessageCircle, Music2, TextWrap } from 'lucide-react-native';
-import { useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, Linking, Modal } from 'react-native';
+import { Instagram, Youtube, AtSign, MessageCircle, Building2, ChevronRight, Music2, Check, Send } from 'lucide-react-native';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
@@ -10,19 +10,17 @@ import { GlassColors } from '../../constants/glass-colors';
 /**
  * Matches 14 Community.
  *
- * ALL links/values below are PLACEHOLDERS per your instruction — swap
- * these for the real WhatsApp invite links, social handles, and
- * university list before shipping. Search this file for "TODO" to
- * find every spot that needs a real value.
- *
- * lucide-react-native has no exact WhatsApp/TikTok brand marks — using
- * MessageCircle and Music2 as generic stand-ins (matches your earlier
- * "equivalent variant" answer for icons).
+ * Real values wired from your info: X, YouTube, WhatsApp channel,
+ * Telegram. Still PLACEHOLDER (no value given yet): Instagram handle,
+ * TikTok handle, WhatsApp GROUP invite link (only got a "channel"
+ * link — flagged in chat), and the university list. Search this file
+ * for "TODO" to find every remaining spot.
  */
 const SOCIAL_LINKS = [
-  { key: 'instagram', icon: IceCream, label: 'Instagram', handle: '@theorem_academia', url: 'https://instagram.com/TODO_HANDLE' },
-  { key: 'x', icon: JapaneseYenIcon, label: 'X (Twitter)', handle: '@theorem_academia', url: 'https://x.com/TODO_HANDLE' },
-  { key: 'youtube', icon: TextWrap, label: 'YouTube', handle: 'Theorem Academia', url: 'https://youtube.com/@TODO_HANDLE' },
+  { key: 'instagram', icon: Instagram, label: 'Instagram', handle: '@theorem_academia', url: 'https://instagram.com/TODO_HANDLE' },
+  { key: 'x', icon: AtSign, label: 'X (Twitter)', handle: '@TheoremAcademia', url: 'https://x.com/TheoremAcademia' },
+  { key: 'youtube', icon: Youtube, label: 'YouTube', handle: '@TheoremAcademia', url: 'https://www.youtube.com/@TheoremAcademia' },
+  { key: 'telegram', icon: Send, label: 'Telegram', handle: 'theoremacademia', url: 'https://t.me/theoremacademia' },
   { key: 'tiktok', icon: Music2, label: 'TikTok', handle: 'Theorem Academia', url: 'https://tiktok.com/@TODO_HANDLE' },
 ];
 
@@ -87,7 +85,7 @@ export default function CommunityScreen() {
             </View>
             <Pressable
               style={styles.followBtn}
-              onPress={() => Linking.openURL('https://whatsapp.com/channel/TODO_CHANNEL_ID')}
+              onPress={() => Linking.openURL('https://whatsapp.com/channel/0029VbCtoHc1HspqMuBxcT1t')}
             >
               <Text style={styles.followBtnLabel}>Follow</Text>
             </Pressable>

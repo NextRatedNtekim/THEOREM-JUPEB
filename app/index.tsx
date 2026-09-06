@@ -1,9 +1,9 @@
+import React, { useEffect, useRef } from 'react';
+import { View, Text, Animated, Easing, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { GlassBackground } from '../components/ui/GlassBackground';
 import { TheoremMark } from '../components/ui/TheoremMark';
+import { GlassBackground } from '../components/ui/GlassBackground';
 import { Colors, Gradients } from '../constants/colors';
 import { Typography } from '../constants/typography';
 

@@ -51,13 +51,7 @@ export default function PaymentProcessingScreen() {
   const handlePaystackResponse = (outcome: 'success' | 'failed' | 'delayed') => {
     router.replace(`/premium/${outcome}` as any);
   };
-  const handleBack = () => {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace("/(tabs)");
-  }
-};
+
   return (
     <View style={styles.root}>
       <GlassBackground variant="dark" />
@@ -110,7 +104,7 @@ export default function PaymentProcessingScreen() {
         </View>
       </View>
 
-      <Pressable style={[styles.cancelBtn, { paddingBottom: insets.bottom + 20 }]} onPress={() => handleBack()}>
+      <Pressable style={[styles.cancelBtn, { paddingBottom: insets.bottom + 20 }]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/premium/upgrade'))}>
         <Text style={styles.cancelLabel}>Cancel</Text>
       </Pressable>
     </View>

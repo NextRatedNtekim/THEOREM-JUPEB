@@ -26,18 +26,12 @@ const BENEFITS = [
 export default function PremiumUpgradeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const handleBack = () => {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace("/(tabs)");
-  }
-};
+
   return (
     <View style={styles.root}>
       <GlassBackground variant="dark" />
       <View style={[styles.topbar, { paddingTop: insets.top + 14 }]}>
-        <Pressable style={styles.backBtn} onPress={handleBack}>
+        <Pressable style={styles.backBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}>
           <ChevronLeft size={18} color="#fff" strokeWidth={2} />
         </Pressable>
         <Text style={styles.topbarTitle}>Upgrade to premium</Text>
