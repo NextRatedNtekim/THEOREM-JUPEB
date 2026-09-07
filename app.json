@@ -1,12 +1,16 @@
 {
   "expo": {
-    "name": "THEOREM",
+    "name": "theorem",
     "slug": "theorem-jupeb",
     "scheme": "theorem",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/logo/app-icon.png",
+    "splash": {
+      "image": "./assets/images/splash/splash-logo.png",
+      "backgroundColor": "#FAFAFA"
+    },
     "android": {
       "package": "com.theorem.jupeb",
       "adaptiveIcon": {
@@ -15,7 +19,7 @@
       }
     },
     "web": {
-      "favicon": "./assets/logo/favicon.png"
+      "favicon": "./assets/logo/favicon-style.jpg"
     },
     "plugins": [
       "expo-router"

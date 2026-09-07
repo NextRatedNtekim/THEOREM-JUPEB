@@ -7,6 +7,7 @@ import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
 import { GlassColors } from '../../constants/glass-colors';
 import { getSubjects } from '../../services/content';
+import { useStudentProfile } from '../../store/StudentProfileContext';
 import type { Subject } from '../../data/mockSubjects';
 
 /**
@@ -18,6 +19,7 @@ import type { Subject } from '../../data/mockSubjects';
  * "Recommended texts" remain.
  */
 export default function CourseOutlineScreen() {
+  const { subjectIds: chosenSubjectIds } = useStudentProfile();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeSubjectId, setActiveSubjectId] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export default function CourseOutlineScreen() {
   useEffect(() => {
     getSubjects().then((data) => {
       setSubjects(data);
-      setActiveSubjectId(data[0]?.id ?? null);
+      setActiveSubjectId(chosenSubjectIds[0] ?? data[0]?.id ?? null);
       setLoading(false);
     });
   }, []);

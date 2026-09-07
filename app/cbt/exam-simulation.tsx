@@ -8,6 +8,7 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
 import { getSubjects } from '../../services/content';
 import { useCbtSession } from '../../store/CbtSessionContext';
+import { useStudentProfile } from '../../store/StudentProfileContext';
 import type { Subject } from '../../data/mockSubjects';
 
 const EXAM_SUBJECT_COUNT = 3;
@@ -19,13 +20,16 @@ export default function ExamSimulationScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { startSession } = useCbtSession();
+  const { subjectIds: chosenSubjectIds } = useStudentProfile();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
     getSubjects().then((data) => {
       setSubjects(data);
-      setSelectedIds(data.slice(0, EXAM_SUBJECT_COUNT).map((s) => s.id));
+      setSelectedIds(
+        chosenSubjectIds.length === EXAM_SUBJECT_COUNT ? chosenSubjectIds : data.slice(0, EXAM_SUBJECT_COUNT).map((s) => s.id)
+      );
     });
   }, []);
 

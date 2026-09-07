@@ -8,6 +8,7 @@ import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
 import { GlassColors } from '../../constants/glass-colors';
 import { getSubjects, getQuestionsPerTopic } from '../../services/content';
+import { useStudentProfile } from '../../store/StudentProfileContext';
 import type { Subject } from '../../data/mockSubjects';
 
 /**
@@ -19,6 +20,7 @@ import type { Subject } from '../../data/mockSubjects';
  */
 export default function PracticeQuestionsPickerScreen() {
   const router = useRouter();
+  const { subjectIds: chosenSubjectIds } = useStudentProfile();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
   const [subjectId, setSubjectId] = useState<string | null>(null);
@@ -29,8 +31,9 @@ export default function PracticeQuestionsPickerScreen() {
   useEffect(() => {
     getSubjects().then((data) => {
       setSubjects(data);
-      setSubjectId(data[0]?.id ?? null);
-      setSelectedTopicId(data[0]?.topics[0]?.id);
+      const defaultSubject = data.find((s) => s.id === chosenSubjectIds[0]) ?? data[0];
+      setSubjectId(defaultSubject?.id ?? null);
+      setSelectedTopicId(defaultSubject?.topics[0]?.id);
       setLoading(false);
     });
   }, []);

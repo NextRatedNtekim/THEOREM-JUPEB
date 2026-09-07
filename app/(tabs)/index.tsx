@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,6 +10,9 @@ import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassColors } from '../../constants/glass-colors';
 import { useStreak } from '../../store/StreakContext';
 import { usePremium } from '../../store/PremiumContext';
+import { useStudentProfile } from '../../store/StudentProfileContext';
+import { getSubjects } from '../../services/content';
+import type { Subject } from '../../data/mockSubjects';
 
 const RING_RADIUS = 24;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -19,6 +22,18 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { streakDays, dailyGoalProgress } = useStreak();
   const { isPremium } = usePremium();
+  const { subjectIds } = useStudentProfile();
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+
+  useEffect(() => {
+    getSubjects().then(setSubjects);
+  }, []);
+
+  // Personalized to the student's chosen combination — falls back to
+  // the first subject in the full list if setup hasn't run (e.g. the
+  // DEV_SKIP_TO_TABS shortcut).
+  const continueSubject =
+    subjects.find((s) => s.id === subjectIds[0]) ?? subjects[0];
 
   const ringOffset = RING_CIRCUMFERENCE * (1 - dailyGoalProgress);
 
@@ -89,8 +104,10 @@ export default function HomeScreen() {
               <Leaf size={20} color="#173404" strokeWidth={2} />
             </LinearGradient>
             <View>
-              <Text style={styles.continueTitle}>Biology</Text>
-              <Text style={styles.continueSub}>Nutrition — Functions of nutrients</Text>
+              <Text style={styles.continueTitle}>{continueSubject?.name ?? 'Pick your subjects'}</Text>
+              <Text style={styles.continueSub}>
+                {continueSubject ? 'Continue where you left off' : 'Finish combination setup to personalize this'}
+              </Text>
             </View>
           </View>
           <View style={styles.progressTrack}>

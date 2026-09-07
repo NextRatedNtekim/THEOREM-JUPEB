@@ -1,56 +1,58 @@
+import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  Image,
   FlatList,
-  useWindowDimensions,
-  StyleSheet,
+  Image,
   Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
-import { PrimaryButton } from '../components/ui/PrimaryButton';
-import { ProgressDots } from '../components/ui/ProgressDots';
 import { GlassBackground } from '../components/ui/GlassBackground';
 import { GlassSurface } from '../components/ui/GlassSurface';
+import { PrimaryButton } from '../components/ui/PrimaryButton';
+import { ProgressDots } from '../components/ui/ProgressDots';
 import { OnboardingAssets } from '../constants/assets';
 import { Colors } from '../constants/colors';
-import { Typography } from '../constants/typography';
 import { Layout, Spacing } from '../constants/spacing';
+import { Typography } from '../constants/typography';
 
 type Slide = {
   key: string;
   title: string;
   body: string;
-  image?: any;
+  image?: ReturnType<typeof require>;
 };
 
-// Ordered by content, not by source filename — see chat notes: source
-// files "02_Onboarding-2" / "02_Onboarding-3" both showed dot 1 active,
-// treated as a static-export artifact. "02_Onboarding" (Master Past
-// Questions / Get Started) is the final slide since it carries the
-// closing CTA instead of Skip/Next.
+// Ordered by content, not by source filename:
+// 02_Onboarding-2 / 02_Onboarding-3 both showed dot 1 active (static-export
+// artifact), and 02_Onboarding carries the closing CTA, so it's the final
+// slide. Saved as:
+//   onboarding-1.png <- 02_Onboarding-2.png (Practice Like the Real Exam)
+//   onboarding-2.png <- 02_Onboarding-3.png (Track Your Progress)
+//   onboarding-3.png <- 02_Onboarding.png   (Master Past Questions / CTA)
 const SLIDES: Slide[] = [
   {
     key: 'practice-real-exam',
     title: 'Practice Like the Real Exam',
     body:
       'Challenge yourself with timed CBT simulations designed to feel like the real thing. Choose your subjects, set your pace, and test your readiness.',
-    image: (OnboardingAssets as any).slide1,
+    image: OnboardingAssets.slide1,
   },
   {
     key: 'track-progress',
     title: 'Track Your Progress',
     body:
       'Get detailed performance insights, discover your weak areas, and know exactly what to focus on before exam day.',
-    image: (OnboardingAssets as any).slide2,
+    image: OnboardingAssets.slide2,
   },
   {
     key: 'master-past-questions',
     title: 'Master Past Questions',
     body:
       "Practice real past questions from different years and subjects, understand the answers, and get familiar with the questions you're most likely to face.",
-    image: (OnboardingAssets as any).slide3,
+    image: OnboardingAssets.slide3,
   },
 ];
 
@@ -79,6 +81,8 @@ export default function OnboardingScreen() {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        style={styles.list}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         onMomentumScrollEnd={(e) => {
           const i = Math.round(e.nativeEvent.contentOffset.x / width);
           setIndex(i);
@@ -89,10 +93,9 @@ export default function OnboardingScreen() {
               {item.image ? (
                 <Image source={item.image} style={styles.illustration} resizeMode="contain" />
               ) : (
-                // Placeholder until assets/images/onboarding/*.png is supplied —
-                // rendered as a real glass surface so it matches the Liquid
-                // Glass treatment even before the art lands.
-                <GlassSurface borderRadius={24} style={styles.illustrationPlaceholder} />
+                <View style={styles.illustrationPlaceholder}>
+                  <GlassSurface />
+                </View>
               )}
             </View>
             <Text style={styles.title}>{item.title}</Text>
@@ -122,6 +125,7 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.background },
+  list: { flex: 1 },
   slide: { flex: 1, paddingHorizontal: Layout.screenPadding, paddingTop: 80 },
   illustrationSlot: {
     height: 280,
@@ -133,6 +137,8 @@ const styles = StyleSheet.create({
   illustrationPlaceholder: {
     width: '100%',
     height: '100%',
+    borderRadius: 24,
+    overflow: 'hidden',
   },
   title: {
     ...Typography.h2,

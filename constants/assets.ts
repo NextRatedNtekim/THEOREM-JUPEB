@@ -18,22 +18,21 @@
  */
 
 export const Logo = {
-  // mark: require('../assets/logo/logo-mark.svg'),
-  // full: require('../assets/logo/logo-full.svg'),
-  // markWhite: require('../assets/logo/logo-mark-white.svg'),
+  mark: require('../assets/logo/logo-mark.svg'),
+  full: require('../assets/logo/logo-full.svg'),
+  markWhite: require('../assets/logo/logo-mark-white.svg'),
 };
 
 export const SplashAssets = {
-  // background: require('../assets/images/splash/splash-background.png'),
-  // logo: require('../assets/images/splash/splash-logo.png'),
+  background: require('../assets/images/splash/splash-background.jpg'),
+  logo: require('../assets/images/splash/splash-logo.png'),
 };
 
 export const OnboardingAssets = {
-  // slide1: require('../assets/images/onboarding/onboarding-1.png'),
-  // slide2: require('../assets/images/onboarding/onboarding-2.png'),
-  // slide3: require('../assets/images/onboarding/onboarding-3.png'),
+  slide1: require('../assets/images/onboarding/onboarding-1.png'),
+  slide2: require('../assets/images/onboarding/onboarding-2.png'),
+  slide3: require('../assets/images/onboarding/onboarding-3.png'),
 };
-
 export const AuthAssets = {
   // landing: require('../assets/images/auth/auth-landing-art.png'),
   // login: require('../assets/images/auth/login-art.png'),

@@ -8,6 +8,7 @@ import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassColors } from '../../constants/glass-colors';
 import { getSubjects } from '../../services/content';
 import { useCbtSession } from '../../store/CbtSessionContext';
+import { useStudentProfile } from '../../store/StudentProfileContext';
 import type { Subject } from '../../data/mockSubjects';
 
 const MAX_SUBJECTS = 3;
@@ -28,6 +29,7 @@ export default function CbtSetupScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { startSession } = useCbtSession();
+  const { subjectIds: chosenSubjectIds } = useStudentProfile();
 
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,7 +40,7 @@ export default function CbtSetupScreen() {
   useEffect(() => {
     getSubjects().then((data) => {
       setSubjects(data);
-      setSelectedSubjectIds(data.slice(0, 2).map((s) => s.id));
+      setSelectedSubjectIds(chosenSubjectIds.length > 0 ? chosenSubjectIds.slice(0, MAX_SUBJECTS) : data.slice(0, 2).map((s) => s.id));
       setLoading(false);
     });
   }, []);

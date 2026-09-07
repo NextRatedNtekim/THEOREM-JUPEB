@@ -1,9 +1,9 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, Animated, Easing, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { TheoremMark } from '../components/ui/TheoremMark';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { GlassBackground } from '../components/ui/GlassBackground';
+import { TheoremMark } from '../components/ui/TheoremMark';
 import { Colors, Gradients } from '../constants/colors';
 import { Typography } from '../constants/typography';
 
@@ -33,7 +33,7 @@ import { Typography } from '../constants/typography';
  * build/test the auth screens again — nothing else changes; this is
  * the only line that needs to move.
  */
-const DEV_SKIP_TO_TABS = true;
+const DEV_SKIP_TO_TABS = false;
 
 export default function SplashScreen() {
   const router = useRouter();
@@ -52,18 +52,18 @@ export default function SplashScreen() {
       Animated.parallel([
         Animated.timing(markOpacity, {
           toValue: 1,
-          duration: 500,
+          duration: 800,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(markScale, {
           toValue: 1,
-          duration: 500,
+          duration: 800,
           easing: Easing.out(Easing.back(1.2)),
           useNativeDriver: true,
         }),
       ]),
-      Animated.delay(300),
+      Animated.delay(400),
       // Phase 2: cross-fade into full brand gradient + wordmark
       Animated.timing(brandOpacity, {
         toValue: 1,
@@ -71,7 +71,7 @@ export default function SplashScreen() {
         easing: Easing.inOut(Easing.ease),
         useNativeDriver: true,
       }),
-      Animated.delay(700),
+      Animated.delay(800),
     ]).start(() => {
       router.replace('/onboarding');
     });
@@ -85,7 +85,7 @@ export default function SplashScreen() {
       {/* Phase 1 layer: light background + mark */}
       <View style={styles.lightLayer}>
         <Animated.View style={{ opacity: markOpacity, transform: [{ scale: markScale }] }}>
-          <TheoremMark size={80} variant="green" />
+          <TheoremMark size={100} variant="green" />
         </Animated.View>
       </View>
 
@@ -93,7 +93,7 @@ export default function SplashScreen() {
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: brandOpacity }]}>
         <LinearGradient colors={[...Gradients.splash]} style={styles.gradientLayer}>
           <View style={styles.lockup}>
-            <TheoremMark size={56} variant="white" />
+            <TheoremMark size={65} variant="white" />
             <View>
               <Text style={styles.wordmark}>THEOREM</Text>
               <Text style={styles.tagline}>...turning aspirations into reality</Text>

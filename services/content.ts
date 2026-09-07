@@ -22,10 +22,16 @@ import {
   type Topic,
   type PracticeQuestion,
   type NoteSection,
+  type Track,
 } from '../data/mockSubjects';
 
 export async function getSubjects(): Promise<Subject[]> {
   return SUBJECTS;
+}
+
+/** Subjects belonging to a track (science/arts) — used by the post-auth combination setup. */
+export async function getSubjectsByTrack(track: Track): Promise<Subject[]> {
+  return SUBJECTS.filter((s) => s.track === track);
 }
 
 export async function getSubject(subjectId: string): Promise<Subject | undefined> {

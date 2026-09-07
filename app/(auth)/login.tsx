@@ -10,6 +10,7 @@ import { SocialButton } from '../../components/ui/SocialButton';
 import { Colors } from '../../constants/colors';
 import { Typography } from '../../constants/typography';
 import { Layout, Spacing } from '../../constants/spacing';
+import { useStudentProfile } from '../../store/StudentProfileContext';
 
 /**
  * Matches 04_Log In.png.
@@ -23,14 +24,18 @@ import { Layout, Spacing } from '../../constants/spacing';
  */
 export default function LoginScreen() {
   const router = useRouter();
+  const { isComplete } = useStudentProfile();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
 
   const handleLogin = () => {
     // MOCK — no backend wired yet, and email/password auth itself is
-    // pending PRD confirmation (see header note above).
+    // pending PRD confirmation (see header note above). Returning
+    // users with a completed combination skip straight to the app;
+    // anyone else goes through track -> university -> subjects.
     console.log('MOCK login', { email, rememberMe });
+    router.replace(isComplete ? '/(tabs)' : '/combination/track');
   };
 
   return (

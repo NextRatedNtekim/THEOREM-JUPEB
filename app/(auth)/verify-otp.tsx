@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
 import { AuthHeader } from '../../components/ui/AuthHeader';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { OtpInput } from '../../components/ui/OtpInput';
@@ -20,6 +21,7 @@ const RESEND_SECONDS = 57;
  * update if SMS OTP is actually intended.
  */
 export default function VerifyOtpScreen() {
+  const router = useRouter();
   const [code, setCode] = useState<string[]>(Array(6).fill(''));
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
 
@@ -33,8 +35,10 @@ export default function VerifyOtpScreen() {
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   const handleConfirm = () => {
-    // MOCK — no backend wired yet.
+    // MOCK — no backend wired yet. First-time signup always goes into
+    // the combination setup (track -> university -> subjects) next.
     console.log('MOCK verify otp', code.join(''));
+    router.replace('/combination/track');
   };
 
   return (

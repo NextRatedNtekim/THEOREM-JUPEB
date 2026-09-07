@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Linking, Modal } from 'react-native';
-import { Instagram, Youtube, AtSign, MessageCircle, Building2, ChevronRight, Music2, Check, Send } from 'lucide-react-native';
+import { Camera, PlayCircle, AtSign, MessageCircle, Building2, ChevronRight, Music2, Check, Send } from 'lucide-react-native';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
 import { GlassColors } from '../../constants/glass-colors';
+import { MOCK_UNIVERSITIES } from '../../data/mockUniversities';
 
 /**
  * Matches 14 Community.
@@ -15,17 +16,23 @@ import { GlassColors } from '../../constants/glass-colors';
  * TikTok handle, WhatsApp GROUP invite link (only got a "channel"
  * link — flagged in chat), and the university list. Search this file
  * for "TODO" to find every remaining spot.
+ *
+ * lucide-react-native v1 removed ALL brand/logo icons (Instagram,
+ * YouTube, Twitter/X, etc. — legal reasons, per their own migration
+ * guide). Using generic outline icons as stand-ins: Camera for
+ * Instagram, PlayCircle for YouTube, AtSign for X, Send for Telegram,
+ * Music2 for TikTok. Swap for real brand SVGs via the asset-placeholder
+ * system if you want actual logos instead.
  */
 const SOCIAL_LINKS = [
-  { key: 'instagram', icon: Instagram, label: 'Instagram', handle: '@theorem_academia', url: 'https://instagram.com/TODO_HANDLE' },
+  { key: 'instagram', icon: Camera, label: 'Instagram', handle: '@theorem_academia', url: 'https://instagram.com/TODO_HANDLE' },
   { key: 'x', icon: AtSign, label: 'X (Twitter)', handle: '@TheoremAcademia', url: 'https://x.com/TheoremAcademia' },
-  { key: 'youtube', icon: Youtube, label: 'YouTube', handle: '@TheoremAcademia', url: 'https://www.youtube.com/@TheoremAcademia' },
+  { key: 'youtube', icon: PlayCircle, label: 'YouTube', handle: '@TheoremAcademia', url: 'https://www.youtube.com/@TheoremAcademia' },
   { key: 'telegram', icon: Send, label: 'Telegram', handle: 'theoremacademia', url: 'https://t.me/theoremacademia' },
   { key: 'tiktok', icon: Music2, label: 'TikTok', handle: 'Theorem Academia', url: 'https://tiktok.com/@TODO_HANDLE' },
 ];
 
-// TODO: replace with the real, client-supplied university list.
-const MOCK_UNIVERSITIES = ['University of Uyo', 'University of Lagos', 'University of Ibadan', 'Obafemi Awolowo University'];
+// University list shared with app/combination/university.tsx (data/mockUniversities.ts)
 
 export default function CommunityScreen() {
   const [university, setUniversity] = useState(MOCK_UNIVERSITIES[0]);
