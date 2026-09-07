@@ -18,9 +18,9 @@
  */
 
 export const Logo = {
-  mark: require('../assets/logo/logo-mark.svg'),
-  full: require('../assets/logo/logo-full.svg'),
-  markWhite: require('../assets/logo/logo-mark-white.svg'),
+  mark: require('../assets/logo/logo-mark.png'),
+  full: require('../assets/logo/logo-full.png'),
+  markWhite: require('../assets/logo/logo-mark-white.png'),
 };
 
 export const SplashAssets = {
@@ -52,13 +52,13 @@ export const Illustrations = {
 };
 
 export const Icons = {
-  // premiumCrown: require('../assets/icons/premium-crown.svg'),
-  // cbtFlag: require('../assets/icons/cbt-flag.svg'),
+  premiumCrown: require('../assets/icons/premium-crown.svg'),
+  cbtFlag: require('../assets/icons/cbt-flag.svg'),
 };
 
 export const Lottie = {
-  // splashLoader: require('../assets/lottie/splash-loader.json'),
-  // successTick: require('../assets/lottie/success-tick.json'),
+  splashLoader: require('../assets/lottie/splash-loader.json'),
+  successTick: require('../assets/lottie/success-tick.json'),
 };
 
 /**

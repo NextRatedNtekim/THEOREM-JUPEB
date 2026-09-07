@@ -1,19 +1,26 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Platform } from 'react-native';
-import { Home, BookOpen, ClipboardList, BarChart3, User } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Home } from 'lucide-react-native';
+import React from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GlassColors } from '../../constants/glass-colors';
 import { Typography } from '../../constants/typography';
 
-const ICONS: Record<string, any> = {
-  index: Home,
-  library: BookOpen,
-  cbt: ClipboardList,
-  analytics: BarChart3,
-  profile: User,
+// const ICONS: Record<string, any> = {
+//   index: Home,
+//   library: BookOpen,
+//   cbt: ClipboardList,
+//   analytics: BarChart3,
+//   profile: User,
+// };
+const ICON_NAMES: Record<string, { outline: keyof typeof Ionicons.glyphMap; filled: keyof typeof Ionicons.glyphMap }> = {
+  index: { outline: 'home-outline', filled: 'home' },
+  library: { outline: 'book-outline', filled: 'book' },
+  cbt: { outline: 'clipboard-outline', filled: 'clipboard' },
+  analytics: { outline: 'bar-chart-outline', filled: 'bar-chart' },
+  profile: { outline: 'person-outline', filled: 'person' },
 };
 
 const LABELS: Record<string, string> = {
@@ -30,7 +37,7 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
     <View style={styles.wrapper}>
       <View style={styles.container}>
         <BlurView
-          intensity={Platform.OS === 'web' ? 0 : 50}
+          intensity={Platform.OS === 'web' ? 0 : 20}
           tint="light"
           style={StyleSheet.absoluteFill}
         />
@@ -38,7 +45,7 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
         <View style={styles.row}>
           {state.routes.map((route, index) => {
             const focused = state.index === index;
-            const Icon = ICONS[route.name] ?? Home;
+            const Icon = ICON_NAMES[route.name] ?? Home;
             const label = LABELS[route.name] ?? route.name;
 
             return (
@@ -52,10 +59,10 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
                     colors={[GlassColors.lime, GlassColors.forest2]}
                     style={styles.activeIconWrap}
                   >
-                    <Icon size={17} color={GlassColors.forest1} strokeWidth={2.3} />
+                    <Ionicons size={17} color={GlassColors.forest1} strokeWidth={2.3} />
                   </LinearGradient>
                 ) : (
-                  <Icon size={20} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.55} />
+                  <Ionicons size={20} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.55} />
                 )}
                 <Text style={[styles.label, focused && styles.labelActive]}>{label}</Text>
               </Pressable>
@@ -75,7 +82,7 @@ const styles = StyleSheet.create({
     bottom: 22,
   },
   container: {
-    borderRadius: 28,
+    borderRadius: 50,
     overflow: 'hidden',
     shadowColor: '#12140F',
     shadowOffset: { width: 0, height: 12 },

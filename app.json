@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "theorem",
+    "name": "Theorem-jupeb",
     "slug": "theorem-jupeb",
     "scheme": "theorem",
     "version": "0.1.0",
@@ -29,6 +29,13 @@
       "eas": {
         "projectId": "95ed04c7-66e3-45e3-8a8b-2be928ce394c"
       }
-    }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/95ed04c7-66e3-45e3-8a8b-2be928ce394c"
+    },
+    "ios": {}
   }
 }
