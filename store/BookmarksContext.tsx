@@ -1,16 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 /**
- * Bookmarks store.
- *
- * Confirmed: the "Favourites" star toggle on the Topic Questions screen
- * IS the same entity as the PRD's "Bookmarks" (Library row + PRD
- * section 10). One store, two entry points.
- *
- * MOCK: in-memory only, no persistence yet. Per PRD section 10,
- * bookmarks should sync to the account/backend and be available
- * offline — this store is the seam where that wiring goes later
- * (swap the useState below for a persisted/synced source).
+ * Bookmarks store. MOCK: in-memory only, no persistence yet — syncs
+ * to backend later per PRD section 10.
  */
 type BookmarksContextValue = {
   bookmarkedIds: Set<string>;

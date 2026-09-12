@@ -1,56 +1,60 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, Switch, Alert } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, Switch, Alert, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import {
-  Bell,
-  Pencil,
-  Crown,
-  FileText,
-  Smartphone,
-  Lock,
-  BellRing,
-  CalendarClock,
-  AlarmClock,
-  Users,
-  LogOut,
-  ChevronRight,
-} from 'lucide-react-native';
+import { Bell, Pencil, Crown, FileText, Lock, BellRing, CalendarClock, AlarmClock, Users, LogOut, ChevronRight, GraduationCap } from 'lucide-react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
+import { Avatar } from '../../components/ui/Avatar';
 import { GlassColors } from '../../constants/glass-colors';
 import { usePremium } from '../../store/PremiumContext';
+import { useAuth } from '../../store/AuthContext';
+import { useStudentProfile } from '../../store/StudentProfileContext';
+import { useNotifications } from '../../store/NotificationsContext';
 
-/**
- * Matches 22 Profile.
- *
- * Premium card handles both states — the mockup only shows the
- * "Active" version, so the free-user variant (prompting to upgrade)
- * is my own reasonable addition for when isPremium is false.
- *
- * "Community" row placement under SUPPORT is my own call too — the
- * Community screen (14) wasn't linked from anywhere else in the
- * provided designs, so it needed an entry point somewhere.
- *
- * Notification/reminder toggles are local UI state only (MOCK) — no
- * real push-notification wiring yet (PRD section 19).
- */
+// Adapts a Material Icons glyph to the {size, color} prop shape
+// SettingsRow/ToggleRow expect from Lucide icons, so Device management
+// (the one row required to use Material Icons per the icon-system spec)
+// can share the same row component as the rest.
+function DeviceManagementIcon({ size, color }: { size: number; color: string }) {
+  return <MaterialIcons name="smartphone" size={size} color={color} />;
+}
+
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isPremium, expiresAt } = usePremium();
+  const { isPremium, expiresAt, syncFromServer } = usePremium();
+  const { email, signOut } = useAuth();
+  const {
+    loading: profileLoading,
+    error: profileError,
+    displayName,
+    avatarUrl,
+    university,
+    isPremium: isPremiumOnServer,
+    setAvatarUrl,
+  } = useStudentProfile();
+  const { unreadCount } = useNotifications();
   const [pushNotifications, setPushNotifications] = useState(true);
   const [studyReminders, setStudyReminders] = useState(true);
   const [examCountdown, setExamCountdown] = useState(false);
 
-  const expiryLabel = expiresAt
-    ? expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-    : null;
+  // Reflect whatever the DB says for is_premium (e.g. a future Paystack
+  // webhook flipping it) into the local premium UI state — see
+  // PremiumContext for why real entitlement isn't fully wired yet.
+  useEffect(() => {
+    if (!profileLoading) syncFromServer(isPremiumOnServer);
+  }, [profileLoading, isPremiumOnServer, syncFromServer]);
+
+  const expiryLabel = expiresAt ? expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  const resolvedName = displayName || (email ? email.split('@')[0] : 'Student');
+  const initials = resolvedName.slice(0, 1).toUpperCase();
 
   const handleLogout = () => {
     Alert.alert('Log out', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => router.replace('/(auth)/welcome') },
+      { text: 'Log out', style: 'destructive', onPress: async () => { await signOut(); router.replace('/(auth)/welcome'); } },
     ]);
   };
 
@@ -60,23 +64,38 @@ export default function ProfileScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <Text style={styles.h1}>Profile</Text>
         <GlassSurface borderRadius={14} style={styles.headerBtnSurface}>
-          <Pressable style={styles.headerBtn}>
+          <Pressable style={styles.headerBtn} onPress={() => router.push('/notifications')}>
             <Bell size={18} color={GlassColors.ink} strokeWidth={2} />
-            <View style={styles.bellDot} />
+            {unreadCount > 0 && <View style={styles.bellDot} />}
           </Pressable>
         </GlassSurface>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {profileError ? (
+          <GlassSurface borderRadius={16} style={{ marginBottom: 14 }}>
+            <Text style={styles.errorText}>{profileError}</Text>
+          </GlassSurface>
+        ) : null}
+
         <GlassSurface borderRadius={20} style={{ marginBottom: 14 }}>
           <View style={styles.userRow}>
-            {/* TODO: real avatar image, once accounts exist */}
-            <View style={styles.avatar}>
-              <Text style={styles.avatarLabel}>D</Text>
-            </View>
+            <Avatar avatarUrl={avatarUrl} initials={initials} onUploaded={setAvatarUrl} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.userName}>Dennis Okon</Text>
-              <Text style={styles.userEmail}>dennis.okon@gmail.com</Text>
+              {profileLoading ? (
+                <ActivityIndicator size="small" color={GlassColors.forest1} style={{ alignSelf: 'flex-start' }} />
+              ) : (
+                <>
+                  <Text style={styles.userName}>{resolvedName}</Text>
+                  <Text style={styles.userEmail}>{email ?? ''}</Text>
+                  {university ? (
+                    <View style={styles.universityRow}>
+                      <GraduationCap size={11} color={GlassColors.inkSoft} strokeWidth={2} />
+                      <Text style={styles.universityText}>{university}</Text>
+                    </View>
+                  ) : null}
+                </>
+              )}
             </View>
             <Pressable style={styles.editBtn}>
               <Pencil size={15} color={GlassColors.ink} strokeWidth={2} />
@@ -86,18 +105,18 @@ export default function ProfileScreen() {
 
         {isPremium ? (
           <GlassSurface tint="dark" gradientColors={['rgba(18,20,15,0.6)', 'rgba(43,46,35,0.4)']} borderRadius={20} style={{ marginBottom: 20 }}>
-            <View style={styles.premiumRow}>
+            <Pressable style={styles.premiumRow} onPress={() => router.push('/profile/subscription')}>
               <View style={styles.premiumIcon}>
                 <Crown size={17} color="#173404" strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.premiumTitle}>THEOREM Premium</Text>
-                <Text style={styles.premiumSub}>Active until {expiryLabel}</Text>
+                <Text style={styles.premiumSub}>{expiryLabel ? `Active until ${expiryLabel}` : 'Active'}</Text>
               </View>
               <View style={styles.activeBadge}>
                 <Text style={styles.activeBadgeLabel}>ACTIVE</Text>
               </View>
-            </View>
+            </Pressable>
           </GlassSurface>
         ) : (
           <GlassSurface borderRadius={20} style={{ marginBottom: 20 }}>
@@ -116,9 +135,9 @@ export default function ProfileScreen() {
 
         <Text style={styles.sectionLabel}>ACCOUNT</Text>
         <View style={{ gap: 8, marginBottom: 20 }}>
-          <SettingsRow icon={FileText} label="Subscription & payments" tint="rgba(110,154,44,0.28)" iconColor="#173404" onPress={() => {}} />
-          <SettingsRow icon={Smartphone} label="Device management" tint="rgba(55,138,221,0.2)" iconColor="#185fa5" onPress={() => {}} />
-          <SettingsRow icon={Lock} label="Privacy & security" tint="rgba(127,119,221,0.22)" iconColor="#534ab7" onPress={() => {}} />
+          <SettingsRow icon={FileText} label="Subscription & payments" tint="rgba(110,154,44,0.28)" iconColor="#173404" onPress={() => router.push('/profile/subscription')} />
+          <SettingsRow icon={DeviceManagementIcon} label="Device management" tint="rgba(55,138,221,0.2)" iconColor="#185fa5" onPress={() => router.push('/profile/device')} />
+          <SettingsRow icon={Lock} label="Privacy & security" tint="rgba(127,119,221,0.22)" iconColor="#534ab7" onPress={() => router.push('/profile/privacy')} />
         </View>
 
         <Text style={styles.sectionLabel}>PREFERENCES</Text>
@@ -164,12 +183,7 @@ function ToggleRow({ icon: Icon, label, tint, iconColor, value, onChange }: { ic
           <Icon size={16} color={iconColor} strokeWidth={2} />
         </View>
         <Text style={styles.settingsLabel}>{label}</Text>
-        <Switch
-          value={value}
-          onValueChange={onChange}
-          trackColor={{ false: '#D5D5D5', true: GlassColors.lime }}
-          thumbColor="#fff"
-        />
+        <Switch value={value} onValueChange={onChange} trackColor={{ false: '#D5D5D5', true: GlassColors.lime }} thumbColor="#fff" />
       </View>
     </GlassSurface>
   );
@@ -182,29 +196,24 @@ const styles = StyleSheet.create({
   headerBtnSurface: { width: 42, height: 42 },
   headerBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bellDot: { position: 'absolute', top: 9, right: 10, width: 7, height: 7, borderRadius: 4, backgroundColor: '#E24B4A', borderWidth: 1.5, borderColor: '#fff' },
-
   content: { paddingHorizontal: 20, paddingBottom: 130 },
-
+  errorText: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#E5484D', padding: 14 },
   userRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
-  avatar: { width: 50, height: 50, borderRadius: 16, backgroundColor: GlassColors.lime, alignItems: 'center', justifyContent: 'center' },
-  avatarLabel: { fontSize: 19, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   userName: { fontSize: 15.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
   userEmail: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginTop: 1 },
+  universityRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  universityText: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.7 },
   editBtn: { width: 34, height: 34, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-
   premiumRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   premiumIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: GlassColors.lime, alignItems: 'center', justifyContent: 'center' },
   premiumTitle: { fontSize: 14, fontFamily: 'Manrope_800ExtraBold', color: '#fff' },
   premiumSub: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.6)', marginTop: 1 },
   activeBadge: { backgroundColor: GlassColors.lime, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
   activeBadgeLabel: { fontSize: 10, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
-
   sectionLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6, marginBottom: 10, marginHorizontal: 2, textTransform: 'uppercase', letterSpacing: 0.4 },
-
   settingsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   settingsIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   settingsLabel: { flex: 1, fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-
   logoutRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   logoutLabel: { fontSize: 13.5, fontFamily: 'Manrope_700Bold', color: '#E24B4A' },
 });

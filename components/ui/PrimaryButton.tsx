@@ -13,11 +13,6 @@ type Props = {
   style?: ViewStyle;
 };
 
-/**
- * Full-width dark-green -> lime gradient pill button.
- * Used for: primary CTA on every Splash/Onboarding/Auth screen
- * ("Get Started", "Log In", "Confirm", etc.)
- */
 export function PrimaryButton({ label, onPress, loading, disabled, style }: Props) {
   return (
     <Pressable
@@ -42,14 +37,6 @@ export function PrimaryButton({ label, onPress, loading, disabled, style }: Prop
 }
 
 const styles = StyleSheet.create({
-  container: {
-    height: 56,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: {
-    color: Colors.white,
-    ...Typography.button,
-  },
+  container: { height: 56, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  label: { color: Colors.white, ...Typography.button },
 });

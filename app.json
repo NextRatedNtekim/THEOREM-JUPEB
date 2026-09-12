@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Theorem-jupeb",
+    "name": "THEOREM",
     "slug": "theorem-jupeb",
     "scheme": "theorem",
     "version": "0.1.0",
@@ -19,23 +19,8 @@
       }
     },
     "web": {
-      "favicon": "./assets/logo/favicon-style.jpg"
+      "favicon": "./assets/logo/favicon.png"
     },
-    "plugins": [
-      "expo-router"
-    ],
-    "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "95ed04c7-66e3-45e3-8a8b-2be928ce394c"
-      }
-    },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/95ed04c7-66e3-45e3-8a8b-2be928ce394c"
-    },
-    "ios": {}
+    "plugins": ["expo-router"]
   }
 }

@@ -12,10 +12,6 @@ import { useBookmarks } from '../../store/BookmarksContext';
 import { useCbtSession } from '../../store/CbtSessionContext';
 import type { PracticeQuestion, Topic } from '../../data/mockSubjects';
 
-/**
- * Matches 04_100_possible_questions — "Practice questions" per PRD terminology.
- * "Favourites" tab confirmed to be the same Bookmarks entity used elsewhere.
- */
 export default function TopicQuestionsScreen() {
   const { topicId } = useLocalSearchParams<{ topicId: string }>();
   const router = useRouter();
@@ -55,11 +51,7 @@ export default function TopicQuestionsScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <>
-              <GlassSurface
-                borderRadius={22}
-                gradientColors={['rgba(159,203,46,0.55)', 'rgba(62,90,23,0.42)']}
-                style={{ marginBottom: 16 }}
-              >
+              <GlassSurface borderRadius={22} gradientColors={['rgba(159,203,46,0.55)', 'rgba(62,90,23,0.42)']} style={{ marginBottom: 16 }}>
                 <View style={styles.topicCard}>
                   <View>
                     <Text style={styles.tcEyebrow}>Topic</Text>
@@ -87,9 +79,7 @@ export default function TopicQuestionsScreen() {
             segment === 'favourites' ? (
               <Text style={styles.emptyText}>No favourites yet — tap the star on a question to save it.</Text>
             ) : (
-              <Text style={styles.emptyText}>
-                No sample questions yet for this topic — more are on the way from the CMS.
-              </Text>
+              <Text style={styles.emptyText}>No sample questions yet for this topic — more are on the way from the CMS.</Text>
             )
           }
           renderItem={({ item, index }) => (
@@ -100,13 +90,7 @@ export default function TopicQuestionsScreen() {
                 </View>
                 <Text style={styles.qText}>{item.text}</Text>
                 <Pressable onPress={() => toggleBookmark(item.id)} hitSlop={8}>
-                  <Star
-                    size={16}
-                    color={isBookmarked(item.id) ? '#E3B23C' : GlassColors.inkSoft}
-                    fill={isBookmarked(item.id) ? '#E3B23C' : 'none'}
-                    strokeWidth={2}
-                    opacity={isBookmarked(item.id) ? 1 : 0.35}
-                  />
+                  <Star size={16} color={isBookmarked(item.id) ? '#E3B23C' : GlassColors.inkSoft} fill={isBookmarked(item.id) ? '#E3B23C' : 'none'} strokeWidth={2} opacity={isBookmarked(item.id) ? 1 : 0.35} />
                 </Pressable>
               </View>
             </GlassSurface>
@@ -114,11 +98,6 @@ export default function TopicQuestionsScreen() {
         />
       )}
 
-      {/*
-        A few sample questions exist per topic (real 100-question banks
-        arrive via the CMS). "Start practice" launches the CBT engine
-        using this question pool.
-      */}
       <Pressable
         style={styles.ctaBtn}
         disabled={questions.length === 0}
@@ -139,28 +118,20 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: GlassColors.offWhite },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 130 },
-
   topicCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18 },
   tcEyebrow: { fontSize: 11, fontFamily: 'Manrope_700Bold', color: '#173404', opacity: 0.75, marginBottom: 4 },
   tcTitle: { fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: '#0e1b03' },
   tcIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
-
   segmented: { flexDirection: 'row', padding: 4 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12 },
   segItemActive: { backgroundColor: GlassColors.lime },
   segLabel: { fontSize: 12.5, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6 },
   segLabelActive: { color: '#173404', opacity: 1 },
-
   emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, textAlign: 'center', paddingVertical: 24 },
-
   qRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14 },
   qNum: { width: 24, height: 24, borderRadius: 8, backgroundColor: 'rgba(110,154,44,0.3)', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   qNumLabel: { fontSize: 11.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   qText: { flex: 1, fontSize: 13.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.ink, lineHeight: 19 },
-
-  ctaBtn: {
-    position: 'absolute', left: 20, right: 20, bottom: 104, padding: 16, borderRadius: 18, alignItems: 'center',
-    backgroundColor: GlassColors.lime, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
-  },
+  ctaBtn: { position: 'absolute', left: 20, right: 20, bottom: 104, padding: 16, borderRadius: 18, alignItems: 'center', backgroundColor: GlassColors.lime, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   ctaLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
 });

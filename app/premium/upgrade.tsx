@@ -14,15 +14,7 @@ const BENEFITS = [
   'Priority updates & new content',
   'No ads',
 ];
-/*
-  NOTE: the source mockup's benefits list includes "AI study assistant"
-  first. PRD section 32 explicitly defers the AI learning assistant to
-  V2 — removed here for the same reason the Home banner copy was
-  corrected earlier in this project. Flagging again since this is a
-  second place the same PRD/UI mismatch showed up.
-*/
 
-/** Matches 09 Premium / Upgrade. Dark "elevated tier" treatment. */
 export default function PremiumUpgradeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -86,27 +78,22 @@ const styles = StyleSheet.create({
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
   backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   topbarTitle: { fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: '#fff' },
-
   content: { paddingHorizontal: 24, paddingBottom: 140, alignItems: 'center' },
   crownWrap: { marginTop: 24, marginBottom: 18 },
   crownBadge: { width: 74, height: 74, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 21, fontFamily: 'Manrope_800ExtraBold', color: '#fff', marginBottom: 8 },
   subtitle: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.65)', textAlign: 'center', lineHeight: 19, marginBottom: 22, maxWidth: 280 },
-
   priceCard: { width: '100%', borderRadius: 22, padding: 22, alignItems: 'center', marginBottom: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
   oneTimeTag: { backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20, marginBottom: 10 },
   oneTimeTagLabel: { fontSize: 11, fontFamily: 'Manrope_700Bold', color: '#fff' },
   price: { fontSize: 34, fontFamily: 'Manrope_800ExtraBold', color: '#fff' },
   priceSub: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.7)', marginTop: 4 },
-
   benefitsList: { width: '100%', gap: 10, marginBottom: 20 },
   benefitRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 16, padding: 14 },
   benefitCheck: { width: 22, height: 22, borderRadius: 8, backgroundColor: GlassColors.forest2, alignItems: 'center', justifyContent: 'center' },
   benefitText: { flex: 1, fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: '#fff' },
-
   securityNote: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   securityText: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.5)' },
-
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 12, backgroundColor: 'rgba(11,13,8,0.85)' },
   ctaBtn: { backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   ctaLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },

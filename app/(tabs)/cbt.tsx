@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Check, Minus, Plus, Clock, GraduationCap, ChevronRight } from 'lucide-react-native';
+import { Check, Minus, Plus, Clock, GraduationCap, ChevronRight, History } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
@@ -15,16 +15,6 @@ const MAX_SUBJECTS = 3;
 const MIN_QUESTIONS = 1;
 const MAX_QUESTIONS = 50;
 
-/**
- * Matches 15 CBT Setup — now the real content of the CBT tab (the
- * mockup shows this screen with the CBT tab highlighted, not a
- * separate pushed screen).
- *
- * "Exam Simulation" isn't linked from anywhere in the provided
- * screens — added an entry card below the practice setup as a
- * navigational bridge to Screen 19 (my own call, flagged since no
- * design showed how it's reached).
- */
 export default function CbtSetupScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -53,9 +43,7 @@ export default function CbtSetupScreen() {
     });
   };
 
-  const adjustQuestions = (delta: number) => {
-    setNumQuestions((n) => Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, n + delta)));
-  };
+  const adjustQuestions = (delta: number) => setNumQuestions((n) => Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, n + delta)));
 
   const handleStart = async () => {
     if (selectedSubjectIds.length === 0) return;
@@ -67,13 +55,13 @@ export default function CbtSetupScreen() {
       timeLimitMinutes: numQuestions,
     });
     if (actualCount === 0) {
-      Alert.alert('No sample questions yet', 'These subjects don\u2019t have sample questions loaded yet — more are on the way via the CMS.');
+      Alert.alert('No sample questions yet', "These subjects don\u2019t have sample questions loaded yet — more are on the way via the CMS.");
       return;
     }
     if (actualCount < numQuestions) {
       Alert.alert(
         'Fewer sample questions available',
-        `Only ${actualCount} sample question${actualCount === 1 ? '' : 's'} exist for these subjects right now (real question banks arrive via the CMS). Starting with ${actualCount}.`,
+        `Only ${actualCount} sample question${actualCount === 1 ? '' : 's'} exist for these subjects right now. Starting with ${actualCount}.`,
         [{ text: 'Start', onPress: () => router.push('/cbt/active') }]
       );
       return;
@@ -85,7 +73,13 @@ export default function CbtSetupScreen() {
     <View style={styles.root}>
       <GlassBackground />
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]} showsVerticalScrollIndicator={false}>
-        <Text style={styles.h1}>Practice CBT</Text>
+        <View style={styles.headerRow}>
+          <Text style={styles.h1}>Practice CBT</Text>
+          <Pressable style={styles.historyBtn} onPress={() => router.push('/cbt/history')}>
+            <History size={16} color={GlassColors.forest1} strokeWidth={2} />
+            <Text style={styles.historyBtnLabel}>History</Text>
+          </Pressable>
+        </View>
 
         {loading ? (
           <ActivityIndicator color={GlassColors.forest1} style={{ marginTop: 40 }} />
@@ -152,11 +146,7 @@ export default function CbtSetupScreen() {
               </View>
             </GlassSurface>
 
-            <Pressable
-              style={[styles.startBtn, selectedSubjectIds.length === 0 && { opacity: 0.5 }]}
-              disabled={selectedSubjectIds.length === 0}
-              onPress={handleStart}
-            >
+            <Pressable style={[styles.startBtn, selectedSubjectIds.length === 0 && { opacity: 0.5 }]} disabled={selectedSubjectIds.length === 0} onPress={handleStart}>
               <Text style={styles.startBtnLabel}>Start practice CBT</Text>
             </Pressable>
 
@@ -182,34 +172,31 @@ export default function CbtSetupScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: GlassColors.offWhite },
   content: { paddingHorizontal: 20, paddingBottom: 130 },
-  h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink, marginBottom: 18 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
+  h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
+  historyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(159,203,46,0.28)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  historyBtnLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.forest1 },
   sectionLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.4 },
-
   chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   chip: { paddingHorizontal: 16, paddingVertical: 10 },
   chipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.65 },
   chipActive: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, backgroundColor: GlassColors.lime },
   chipActiveLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: '#173404' },
   helperText: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.5, marginBottom: 20 },
-
   segmented: { flexDirection: 'row', padding: 4 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 12 },
   segItemActive: { backgroundColor: GlassColors.lime },
   segLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6 },
   segLabelActive: { color: '#173404', opacity: 1 },
-
   questionsCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18 },
   questionsCount: { fontSize: 30, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
   questionsSub: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginTop: 2 },
   stepperRow: { flexDirection: 'row', gap: 8 },
   stepperBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-
   timerNote: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
   timerNoteText: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#173404', lineHeight: 17 },
-
   startBtn: { backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   startBtnLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
-
   examRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15 },
   examIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(110,154,44,0.32)', alignItems: 'center', justifyContent: 'center' },
   examTitle: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },

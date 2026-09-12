@@ -15,7 +15,6 @@ const EXAM_SUBJECT_COUNT = 3;
 const EXAM_QUESTION_COUNT = 50;
 const EXAM_MINUTES = 40;
 
-/** Matches 19 Exam Simulation. Dark "elevated tier" treatment, same family as Premium. */
 export default function ExamSimulationScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -27,9 +26,7 @@ export default function ExamSimulationScreen() {
   useEffect(() => {
     getSubjects().then((data) => {
       setSubjects(data);
-      setSelectedIds(
-        chosenSubjectIds.length === EXAM_SUBJECT_COUNT ? chosenSubjectIds : data.slice(0, EXAM_SUBJECT_COUNT).map((s) => s.id)
-      );
+      setSelectedIds(chosenSubjectIds.length === EXAM_SUBJECT_COUNT ? chosenSubjectIds : data.slice(0, EXAM_SUBJECT_COUNT).map((s) => s.id));
     });
   }, []);
 
@@ -52,7 +49,7 @@ export default function ExamSimulationScreen() {
     if (actualCount < EXAM_QUESTION_COUNT) {
       Alert.alert(
         'Fewer sample questions available',
-        `Only ${actualCount} sample question${actualCount === 1 ? '' : 's'} exist for these subjects right now (real question banks arrive via the CMS). Starting with ${actualCount}.`,
+        `Only ${actualCount} sample question${actualCount === 1 ? '' : 's'} exist for these subjects right now. Starting with ${actualCount}.`,
         [{ text: 'Begin', onPress: () => router.push('/cbt/active') }]
       );
       return;
@@ -78,9 +75,7 @@ export default function ExamSimulationScreen() {
           </LinearGradient>
         </View>
         <Text style={styles.title}>The real exam experience</Text>
-        <Text style={styles.subtitle}>
-          A fixed-format mock exam that mirrors the official JUPEB structure — no shortcuts, no pausing.
-        </Text>
+        <Text style={styles.subtitle}>A fixed-format mock exam that mirrors the official JUPEB structure — no shortcuts, no pausing.</Text>
 
         <View style={styles.statsRow}>
           <StatChip value={EXAM_SUBJECT_COUNT} label="SUBJECTS" />
@@ -114,11 +109,7 @@ export default function ExamSimulationScreen() {
           </View>
         </View>
 
-        <Pressable
-          style={[styles.beginBtn, selectedIds.length !== EXAM_SUBJECT_COUNT && { opacity: 0.5 }]}
-          disabled={selectedIds.length !== EXAM_SUBJECT_COUNT}
-          onPress={handleBegin}
-        >
+        <Pressable style={[styles.beginBtn, selectedIds.length !== EXAM_SUBJECT_COUNT && { opacity: 0.5 }]} disabled={selectedIds.length !== EXAM_SUBJECT_COUNT} onPress={handleBegin}>
           <Text style={styles.beginLabel}>Begin exam simulation</Text>
         </Pressable>
       </ScrollView>
@@ -140,29 +131,24 @@ const styles = StyleSheet.create({
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
   backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   topbarTitle: { fontSize: 16, fontFamily: 'Manrope_800ExtraBold', color: '#fff' },
-
   content: { paddingHorizontal: 24, paddingBottom: 60, alignItems: 'center' },
   iconWrap: { marginTop: 10, marginBottom: 16 },
   icon: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 19, fontFamily: 'Manrope_800ExtraBold', color: '#fff', marginBottom: 8 },
   subtitle: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.6)', textAlign: 'center', lineHeight: 19, marginBottom: 22, maxWidth: 290 },
-
   statsRow: { flexDirection: 'row', gap: 10, width: '100%', marginBottom: 24 },
   statChip: { flex: 1, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
   statValue: { fontSize: 18, fontFamily: 'Manrope_800ExtraBold', color: '#fff' },
   statLabel: { fontSize: 9.5, fontFamily: 'Manrope_700Bold', color: 'rgba(255,255,255,0.4)', marginTop: 3, letterSpacing: 0.4 },
-
   sectionLabel: { alignSelf: 'flex-start', fontSize: 11, fontFamily: 'Manrope_700Bold', color: 'rgba(255,255,255,0.4)', marginBottom: 10, letterSpacing: 0.4 },
   chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, width: '100%', marginBottom: 20 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
   chipActive: { backgroundColor: GlassColors.lime },
   chipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: 'rgba(255,255,255,0.7)' },
   chipLabelActive: { color: '#173404' },
-
   notesCard: { width: '100%', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 16, padding: 16, gap: 12, marginBottom: 22 },
   noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   noteText: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.65)', lineHeight: 17 },
-
   beginBtn: { width: '100%', backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   beginLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
 });

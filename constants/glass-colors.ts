@@ -1,16 +1,8 @@
 /**
- * "Liquid Glass" design tokens.
- *
- * This is the app-wide visual language (glass surfaces, blur, floating
- * pill tab bar, Manrope type) confirmed to apply everywhere — but each
- * screen family keeps its OWN color palette:
- *   - Splash / Onboarding / Auth -> constants/colors.ts (brand green,
- *     sampled from the auth mockups)
- *   - Home / Library / Study / CBT / Analytics / Profile -> this file
- *     (lime/forest, sampled from the "liquid glass" mockups)
- *
- * Hex values below are copied directly from the provided HTML mockups'
- * CSS custom properties, so these are exact, not approximated.
+ * "Liquid Glass" design tokens — app-wide glass system. Splash/
+ * Onboarding/Auth keep the brand green palette (constants/colors.ts);
+ * Home/Library/CBT/Analytics/Profile use this lime/forest palette.
+ * Hex values copied directly from the provided HTML mockups.
  */
 export const GlassColors = {
   lime: '#C8F24A',
@@ -20,9 +12,9 @@ export const GlassColors = {
   offWhite: '#F5F7F8',
   forest1: '#3E5A17',
   forest2: '#6E9A2C',
+  red: '#E24B4A',
+  amber: '#E3B23C',
 
-  // Glass fill / border approximations for RN (rgba, same values as the
-  // CSS custom properties in the mockups)
   glassFill: 'rgba(255,255,255,0.42)',
   glassFillStrong: 'rgba(255,255,255,0.62)',
   glassBorder: 'rgba(255,255,255,0.55)',
@@ -34,9 +26,6 @@ export const GlassColors = {
   screenBgBottom: '#E6ECDA',
 } as const;
 
-// Ambient background "blobs" — three soft radial blurs sitting behind
-// the glass content so BlurView has color/contrast to actually blur.
-// Values match the .blob-1/2/3 rules shared across every mockup.
 export const GlassBlobs = [
   {
     key: 'blob-1',
@@ -64,7 +53,6 @@ export const GlassBlobs = [
   },
 ];
 
-/** Category tint colors for Library rows (.c-1 .. .c-6 in the mockup). */
 export const LibraryTints = {
   notes: { bg: 'rgba(110,154,44,0.35)', fg: '#173404' },
   practiceQuestions: { bg: 'rgba(216,90,48,0.22)', fg: '#993c1d' },

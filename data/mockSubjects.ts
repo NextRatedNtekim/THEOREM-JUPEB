@@ -1,32 +1,22 @@
 /**
- * Subjects/topics/questions.
+ * Subjects/topics/questions. Subject list, names, and codes are REAL
+ * (client-supplied) — the 19 official JUPEB subjects. Topic/question
+ * content underneath most is still MOCK — real content via CMS.
+ * Screens never import this file directly — go through services/content.ts.
  *
- * Subject list, names, and codes are REAL (client-supplied) — the 19
- * official JUPEB subjects. Topic and question content underneath most
- * of them is still MOCK/placeholder — real content arrives via the
- * CMS per PRD section 28. Screens never import this file directly —
- * they go through services/content.ts.
- *
- * Track classification (science vs arts) is MY OWN assumption based
- * on standard JUPEB/WAEC convention, since you gave one flat list of
- * 19 without splitting it — flag if any of these are wrong:
- *   Science: Agricultural Science, Biology, Chemistry, Mathematics, Physics
- *   Arts: everything else (including Geography and Economics, which
- *   are cross-track in some real JUPEB centres but placed under Arts
- *   here as a default)
+ * Track classification is an assumption per standard JUPEB/WAEC
+ * convention — flag if wrong. Previously only 'science' | 'arts'; the
+ * old 'arts' subjects have been split into 'management-social' (the
+ * commerce/social-science subjects) and 'arts-humanities' (languages,
+ * literature, history, religious studies, the arts) to match the three
+ * academic-category options now used on the combination screens.
  */
-export type Track = 'science' | 'arts';
+export type Track = 'science' | 'management-social' | 'arts-humanities';
 export type Topic = { id: string; name: string };
 export type Subject = { id: string; name: string; code: string; track: Track; topics: Topic[] };
 
 export const SUBJECTS: Subject[] = [
-  {
-    id: 'agricultural-science',
-    name: 'Agricultural Science',
-    code: 'AGR',
-    track: 'science',
-    topics: [],
-  },
+  { id: 'agricultural-science', name: 'Agricultural Science', code: 'AGR', track: 'science', topics: [] },
   {
     id: 'biology',
     name: 'Biology',
@@ -75,28 +65,26 @@ export const SUBJECTS: Subject[] = [
       { id: 'electricity', name: 'Electricity' },
     ],
   },
-  { id: 'accounting', name: 'Accounting', code: 'ACC', track: 'arts', topics: [] },
-  { id: 'business-studies', name: 'Business Studies', code: 'BUS', track: 'arts', topics: [] },
-  { id: 'economics', name: 'Economics', code: 'ECO', track: 'arts', topics: [] },
-  { id: 'geography', name: 'Geography', code: 'GEO', track: 'arts', topics: [] },
-  { id: 'government', name: 'Government', code: 'GOV', track: 'arts', topics: [] },
-  { id: 'christian-religious-studies', name: 'Christian Religious Studies', code: 'CRS', track: 'arts', topics: [] },
-  { id: 'french', name: 'French', code: 'FRE', track: 'arts', topics: [] },
-  { id: 'history', name: 'History', code: 'HIS', track: 'arts', topics: [] },
-  { id: 'igbo', name: 'Igbo', code: 'IGB', track: 'arts', topics: [] },
-  { id: 'islamic-religious-studies', name: 'Islamic Religious Studies', code: 'ISS', track: 'arts', topics: [] },
-  { id: 'literature-in-english', name: 'Literature-in-English', code: 'LIT', track: 'arts', topics: [] },
-  { id: 'music', name: 'Music', code: 'MUS', track: 'arts', topics: [] },
-  { id: 'visual-arts', name: 'Visual Arts', code: 'VSA', track: 'arts', topics: [] },
-  { id: 'yoruba', name: 'Yoruba', code: 'YOR', track: 'arts', topics: [] },
+  { id: 'accounting', name: 'Accounting', code: 'ACC', track: 'management-social', topics: [] },
+  { id: 'business-studies', name: 'Business Studies', code: 'BUS', track: 'management-social', topics: [] },
+  { id: 'economics', name: 'Economics', code: 'ECO', track: 'management-social', topics: [] },
+  { id: 'government', name: 'Government', code: 'GOV', track: 'management-social', topics: [] },
+  { id: 'geography', name: 'Geography', code: 'GEO', track: 'arts-humanities', topics: [] },
+  { id: 'christian-religious-studies', name: 'Christian Religious Studies', code: 'CRS', track: 'arts-humanities', topics: [] },
+  { id: 'french', name: 'French', code: 'FRE', track: 'arts-humanities', topics: [] },
+  { id: 'history', name: 'History', code: 'HIS', track: 'arts-humanities', topics: [] },
+  { id: 'igbo', name: 'Igbo', code: 'IGB', track: 'arts-humanities', topics: [] },
+  { id: 'islamic-religious-studies', name: 'Islamic Religious Studies', code: 'ISS', track: 'arts-humanities', topics: [] },
+  { id: 'literature-in-english', name: 'Literature-in-English', code: 'LIT', track: 'arts-humanities', topics: [] },
+  { id: 'music', name: 'Music', code: 'MUS', track: 'arts-humanities', topics: [] },
+  { id: 'visual-arts', name: 'Visual Arts', code: 'VSA', track: 'arts-humanities', topics: [] },
+  { id: 'yoruba', name: 'Yoruba', code: 'YOR', track: 'arts-humanities', topics: [] },
 ];
 
-/** Hard product rule (confirmed): every topic has exactly 100 practice questions once real content lands. */
 export const QUESTIONS_PER_TOPIC = 100;
 
 export type PracticeQuestion = { id: string; text: string; options: string[]; correctIndex: number };
 
-/** MOCK — ordered reading sections for a topic's Study Notes content. */
 export type NoteSection = { id: string; name: string };
 export const MOCK_SECTIONS: Record<string, NoteSection[]> = {
   nutrition: [
@@ -112,11 +100,6 @@ export const MOCK_SECTIONS: Record<string, NoteSection[]> = {
   ],
 };
 
-/**
- * MOCK — a few sample questions per topic (real banks come via CMS).
- * Only topics with real mock content have entries here; the 15
- * newly-added subjects have no topics/questions loaded yet.
- */
 export const MOCK_QUESTIONS: Record<string, PracticeQuestion[]> = {
   nutrition: [
     { id: 'nutrition-1', text: 'Which of the following is NOT a macronutrient?', options: ['Carbohydrate', 'Protein', 'Vitamin', 'Fat'], correctIndex: 2 },

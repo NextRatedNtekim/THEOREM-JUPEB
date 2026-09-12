@@ -8,12 +8,6 @@ import { GlassColors } from '../constants/glass-colors';
 import { useBookmarks } from '../store/BookmarksContext';
 import { MOCK_QUESTIONS } from '../data/mockSubjects';
 
-/**
- * No dedicated "Bookmarks" screen design was provided — only the
- * Favourites tab inside Topic Questions. This is a minimal list view
- * over the same bookmarks store so the Library row has somewhere to
- * go; replace with a real design once one exists.
- */
 export default function BookmarksScreen() {
   const { isBookmarked } = useBookmarks();
   const allQuestions = Object.values(MOCK_QUESTIONS).flat();

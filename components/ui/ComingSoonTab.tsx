@@ -5,12 +5,6 @@ import { GlassBackground } from './GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
 import { Typography } from '../../constants/typography';
 
-/**
- * Shown on tabs that don't have a design yet (CBT, Analytics, Profile).
- * Keeps the tab bar/navigation functional without inventing screen UI —
- * per the "don't design future screens" rule. Swap for the real screen
- * the moment its design is provided.
- */
 export function ComingSoonTab({ label }: { label: string }) {
   const insets = useSafeAreaInsets();
   return (

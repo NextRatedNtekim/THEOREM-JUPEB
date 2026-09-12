@@ -6,15 +6,11 @@
  * is provided.
  */
 export const Colors = {
-  // Brand gradient (deep green → acid lime), used on splash + primary buttons
   primaryDark: '#5C7D26',
   primaryLight: '#ACCF4D',
-
-  // Header gradient on auth screens goes slightly darker at the very top
   headerGradientStart: '#4B6620',
   headerGradientEnd: '#8BAE3E',
 
-  // Neutrals
   background: '#FAFAFA',
   surface: '#FFFFFF',
   border: '#E6E6E6',
@@ -23,7 +19,6 @@ export const Colors = {
   placeholder: '#B3B3B3',
   disabled: '#D5D5D5',
 
-  // Feedback / social
   success: '#4CAF50',
   error: '#E5484D',
   facebookBlue: '#1877F2',

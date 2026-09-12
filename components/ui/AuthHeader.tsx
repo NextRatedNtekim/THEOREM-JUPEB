@@ -7,15 +7,7 @@ import { Gradients, Colors } from '../../constants/colors';
 import { Typography } from '../../constants/typography';
 import { Layout } from '../../constants/spacing';
 
-type Props = {
-  title: string;
-};
-
-/**
- * Rounded-bottom gradient header with a back chevron + centered title.
- * Matches 04_Log In, 05_Sign Up, 06_Forgot Password, 07_Verify OTP.
- */
-export function AuthHeader({ title }: Props) {
+export function AuthHeader({ title }: { title: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -39,26 +31,8 @@ export function AuthHeader({ title }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingBottom: 24,
-    paddingHorizontal: Layout.screenPadding,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  back: {
-    position: 'absolute',
-    left: Layout.screenPadding,
-    bottom: 24,
-  },
-  backChevron: {
-    color: Colors.white,
-    fontSize: 28,
-    lineHeight: 28,
-  },
-  title: {
-    ...Typography.title,
-    color: Colors.white,
-  },
+  container: { paddingBottom: 24, paddingHorizontal: Layout.screenPadding, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  back: { position: 'absolute', left: Layout.screenPadding, bottom: 24 },
+  backChevron: { color: Colors.white, fontSize: 28, lineHeight: 28 },
+  title: { ...Typography.title, color: Colors.white },
 });

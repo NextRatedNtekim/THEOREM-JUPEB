@@ -1,17 +1,11 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { getQuestionsForSubjects, getQuestionsForTopic, type CbtQuestion } from '../services/content';
+import { useCbtHistory } from './CbtHistoryContext';
 
 /**
- * Active CBT session store — backs Screens 15/16/17/19 (Setup, Active
- * Question, Results, Exam Simulation). In-memory only, cleared on
- * submit/back-to-CBT; per PRD section 15, real attempts must be scored
- * and saved (offline-first, synced later) — this is the local-session
- * seam that a persistence layer plugs into.
- *
- * Timer model: startedAt + timeLimitSeconds are fixed at session
- * start; screens compute "remaining" locally from elapsed time rather
- * than the store ticking a shared countdown, so there's a single
- * source of truth for "how much time was actually used" at submit.
+ * Active CBT session store — backs CBT Setup, Active Question,
+ * Results, Exam Simulation. In-memory only; on submit, a summary is
+ * hcanded to CbtHistoryContext before the session itself is cleared.
  */
 export type CbtConfig = {
   mode: 'practice' | 'exam';
@@ -24,7 +18,7 @@ export type CbtConfig = {
 export type CbtSession = {
   config: CbtConfig;
   questions: CbtQuestion[];
-  answers: (number | null)[]; // index-aligned with questions; null = unanswered
+  answers: (number | null)[];
   currentIndex: number;
   startedAt: number;
   timeLimitSeconds: number;
@@ -33,7 +27,6 @@ export type CbtSession = {
 
 type CbtSessionContextValue = {
   session: CbtSession | null;
-  /** Returns the actual question count used (may be less than requested — mock data is limited). */
   startSession: (config: CbtConfig) => Promise<number>;
   startTopicPractice: (topicId: string) => Promise<number>;
   selectAnswer: (optionIndex: number) => void;
@@ -46,11 +39,12 @@ const CbtSessionContext = createContext<CbtSessionContextValue | null>(null);
 
 export function CbtSessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<CbtSession | null>(null);
+  const { recordAttempt } = useCbtHistory();
 
   const beginWithQuestions = useCallback((questions: CbtQuestion[], config: CbtConfig) => {
     const shuffled = [...questions].sort(() => Math.random() - 0.5);
     const used = shuffled.slice(0, config.requestedQuestionCount);
-    const timeLimitMinutes = used.length; // 1 question = 1 minute, matches PRD default scaling
+    const timeLimitMinutes = used.length;
     setSession({
       config,
       questions: used,
@@ -98,8 +92,13 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const submit = useCallback(() => {
-    setSession((prev) => (prev ? { ...prev, submittedAt: Date.now() } : prev));
-  }, []);
+    setSession((prev) => {
+      if (!prev) return prev;
+      const finalSession = { ...prev, submittedAt: Date.now() };
+      recordAttempt(finalSession);
+      return finalSession;
+    });
+  }, [recordAttempt]);
 
   const resetSession = useCallback(() => setSession(null), []);
 

@@ -10,8 +10,8 @@ import { useCbtSession } from '../../store/CbtSessionContext';
 
 const RING_RADIUS = 68;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** Matches 17 CBT Results. Score computed from the just-submitted session. */
 export default function CbtResultsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -28,18 +28,10 @@ export default function CbtResultsScreen() {
   const dateLabel = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
   useEffect(() => {
-    Animated.timing(fillAnim, {
-      toValue: percent / 100,
-      duration: 900,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
+    Animated.timing(fillAnim, { toValue: percent / 100, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [percent]);
 
-  const ringOffset = fillAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [RING_CIRCUMFERENCE, 0],
-  });
+  const ringOffset = fillAnim.interpolate({ inputRange: [0, 1], outputRange: [RING_CIRCUMFERENCE, 0] });
 
   if (!session) {
     return (
@@ -71,17 +63,7 @@ export default function CbtResultsScreen() {
           <View style={{ transform: [{ rotate: '-90deg' }] }}>
             <Svg width={160} height={160} viewBox="0 0 160 160">
               <Circle cx={80} cy={80} r={RING_RADIUS} fill="none" stroke="rgba(43,46,35,0.1)" strokeWidth={10} />
-              <AnimatedCircle
-                cx={80}
-                cy={80}
-                r={RING_RADIUS}
-                fill="none"
-                stroke={GlassColors.lime}
-                strokeWidth={10}
-                strokeLinecap="round"
-                strokeDasharray={RING_CIRCUMFERENCE}
-                strokeDashoffset={ringOffset}
-              />
+              <AnimatedCircle cx={80} cy={80} r={RING_RADIUS} fill="none" stroke={GlassColors.lime} strokeWidth={10} strokeLinecap="round" strokeDasharray={RING_CIRCUMFERENCE} strokeDashoffset={ringOffset} />
             </Svg>
           </View>
           <View style={styles.ringCenter}>
@@ -110,13 +92,7 @@ export default function CbtResultsScreen() {
         <Pressable style={styles.primaryBtn} onPress={() => router.push('/cbt/review')}>
           <Text style={styles.primaryLabel}>Review answers</Text>
         </Pressable>
-        <Pressable
-          style={styles.secondaryBtn}
-          onPress={() => {
-            resetSession();
-            router.replace('/(tabs)/cbt');
-          }}
-        >
+        <Pressable style={styles.secondaryBtn} onPress={() => { resetSession(); router.replace('/(tabs)/cbt'); }}>
           <Text style={styles.secondaryLabel}>Back to CBT</Text>
         </Pressable>
       </View>
@@ -142,39 +118,31 @@ function DetailRow({ label, value, last }: { label: string; value: string; last?
   );
 }
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: GlassColors.offWhite },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
   emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, marginBottom: 16 },
   emptyBtn: { backgroundColor: GlassColors.lime, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12 },
   emptyBtnLabel: { fontSize: 13, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
-
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
   closeBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
   topbarTitle: { fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-
   content: { flex: 1, alignItems: 'center', paddingHorizontal: 24, paddingTop: 10 },
   ringWrap: { width: 160, height: 160, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
   ringCenter: { position: 'absolute', alignItems: 'center' },
   ringPct: { fontSize: 34, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
   ringSub: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginTop: 2 },
-
   niceWork: { fontSize: 18, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink, marginBottom: 4 },
   sessionMeta: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginBottom: 20 },
-
   statsRow: { flexDirection: 'row', gap: 10, width: '100%', marginBottom: 16 },
   statBox: { flex: 1, backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
   statValue: { fontSize: 22, fontFamily: 'Manrope_800ExtraBold' },
   statLabel: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginTop: 2 },
-
   detailCard: { width: '100%', backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 18, padding: 16 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
   detailRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(43,46,35,0.08)' },
   detailLabel: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.7 },
   detailValue: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-
   footer: { paddingHorizontal: 24, paddingTop: 12, gap: 10 },
   primaryBtn: { backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   primaryLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },

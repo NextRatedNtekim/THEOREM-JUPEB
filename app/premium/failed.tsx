@@ -6,11 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
 
-/**
- * Matches 12 Payment Failed.
- * WhatsApp support link is a placeholder — real support number/link
- * needed from you before this goes live (same as the Community screen).
- */
 export default function PaymentFailedScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -38,10 +33,7 @@ export default function PaymentFailedScreen() {
         <Pressable style={styles.primaryBtn} onPress={() => router.replace('/premium/upgrade')}>
           <Text style={styles.primaryLabel}>Try again</Text>
         </Pressable>
-        <Pressable
-          style={styles.secondaryBtn}
-          onPress={() => Linking.openURL('https://wa.me/TODO_SUPPORT_NUMBER')}
-        >
+        <Pressable style={styles.secondaryBtn} onPress={() => Linking.openURL('https://wa.me/TODO_SUPPORT_NUMBER')}>
           <Text style={styles.secondaryLabel}>Chat with support on WhatsApp</Text>
         </Pressable>
       </View>
@@ -55,11 +47,9 @@ const styles = StyleSheet.create({
   xBadge: { width: 84, height: 84, borderRadius: 42, backgroundColor: 'rgba(226,75,74,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 22, borderWidth: 2, borderColor: 'rgba(226,75,74,0.4)' },
   title: { fontSize: 21, fontFamily: 'Manrope_800ExtraBold', color: '#fff', marginBottom: 10 },
   subtitle: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.6)', textAlign: 'center', lineHeight: 19, marginBottom: 28, maxWidth: 280 },
-
   reasonCard: { flexDirection: 'row', gap: 10, backgroundColor: 'rgba(226,75,74,0.1)', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: 'rgba(226,75,74,0.25)' },
   reasonText: { flex: 1, fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.75)', lineHeight: 18 },
   reasonBold: { fontFamily: 'Manrope_800ExtraBold', color: '#fff' },
-
   footer: { paddingHorizontal: 24, paddingTop: 12, gap: 10 },
   primaryBtn: { backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   primaryLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },

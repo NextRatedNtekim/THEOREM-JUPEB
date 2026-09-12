@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet, Animated, Easing } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +7,6 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
 import { usePremium } from '../../store/PremiumContext';
 
-/** Matches 11 Payment Success. Activates the mock Premium entitlement on mount. */
 export default function PaymentSuccessScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -23,9 +22,7 @@ export default function PaymentSuccessScreen() {
     ]).start();
   }, []);
 
-  const expiryLabel = expiresAt
-    ? expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-    : '—';
+  const expiryLabel = expiresAt ? expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
   return (
     <View style={styles.root}>
@@ -49,7 +46,7 @@ export default function PaymentSuccessScreen() {
         <Pressable style={styles.primaryBtn} onPress={() => router.replace('/(tabs)')}>
           <Text style={styles.primaryLabel}>Start exploring premium</Text>
         </Pressable>
-        <Pressable style={styles.secondaryBtn} onPress={() => {}}>
+        <Pressable style={styles.secondaryBtn} onPress={() => router.push('/profile/subscription')}>
           <Text style={styles.secondaryLabel}>View receipt</Text>
         </Pressable>
       </View>
@@ -72,14 +69,12 @@ const styles = StyleSheet.create({
   checkBadge: { width: 84, height: 84, borderRadius: 42, backgroundColor: 'rgba(159,203,46,0.15)', alignItems: 'center', justifyContent: 'center', marginBottom: 22, borderWidth: 2, borderColor: 'rgba(159,203,46,0.4)' },
   title: { fontSize: 21, fontFamily: 'Manrope_800ExtraBold', color: '#fff', marginBottom: 10 },
   subtitle: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.6)', textAlign: 'center', lineHeight: 19, marginBottom: 28, maxWidth: 280 },
-
   receiptCard: { width: '100%', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 18, padding: 18 },
   receiptRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   receiptRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   receiptLabel: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', color: 'rgba(255,255,255,0.55)' },
   receiptValue: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', color: '#fff' },
   receiptValueBold: { fontFamily: 'Manrope_800ExtraBold' },
-
   footer: { paddingHorizontal: 24, paddingTop: 12, gap: 10 },
   primaryBtn: { backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   primaryLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },

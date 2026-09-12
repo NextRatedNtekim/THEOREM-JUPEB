@@ -1,10 +1,6 @@
 /**
  * THEOREM design tokens — typography
- *
- * Font: Manrope (confirmed app-wide as part of the Liquid Glass system).
- * Loaded via @expo-google-fonts/manrope + expo-font in app/_layout.tsx.
- * Falls back to the system font automatically until fonts finish
- * loading on first launch.
+ * Font: Manrope, loaded via @expo-google-fonts/manrope + expo-font in app/_layout.tsx.
  */
 export const FontFamily = {
   regular: 'Manrope_400Regular',

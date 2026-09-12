@@ -11,16 +11,6 @@ import { getSubjects } from '../../services/content';
 import { useStudentProfile } from '../../store/StudentProfileContext';
 import type { Subject } from '../../data/mockSubjects';
 
-/**
- * Matches 05_study_notes_subjects_liquid_glass.html.
- *
- * Confirmed: since PDF Resources was removed, Study Notes now owns its
- * own offline/download affordance directly on each topic row (per PRD
- * section 11 — downloaded content should remain accessible offline).
- * MOCK: download state is local-only (no real file download or
- * expo-sqlite persistence yet) — toggling just flips a local flag so
- * the UI/UX is real, wiring to actual offline storage comes later.
- */
 export default function StudyNotesScreen() {
   const router = useRouter();
   const { subjectIds: chosenSubjectIds } = useStudentProfile();
@@ -88,27 +78,17 @@ export default function StudyNotesScreen() {
                 const downloaded = downloadedTopicIds.has(topic.id);
                 return (
                   <GlassSurface key={topic.id} borderRadius={18}>
-                    <Pressable
-                      style={styles.topicRow}
-                      onPress={() => router.push(`/study-notes/${topic.id}`)}
-                    >
+                    <Pressable style={styles.topicRow} onPress={() => router.push(`/study-notes/${topic.id}`)}>
                       <View style={styles.folderIcon}>
                         <Folder size={18} color="#173404" strokeWidth={2} />
                       </View>
                       <Text style={styles.topicName}>{topic.name}</Text>
                       <Pressable
                         hitSlop={8}
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          toggleDownload(topic.id);
-                        }}
+                        onPress={(e) => { e.stopPropagation(); toggleDownload(topic.id); }}
                         style={[styles.downloadBtn, downloaded && styles.downloadBtnDone]}
                       >
-                        {downloaded ? (
-                          <Check size={14} color="#173404" strokeWidth={2.5} />
-                        ) : (
-                          <CloudDownload size={15} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.6} />
-                        )}
+                        {downloaded ? <Check size={14} color="#173404" strokeWidth={2.5} /> : <CloudDownload size={15} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.6} />}
                       </Pressable>
                       <ChevronRight size={16} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.4} />
                     </Pressable>
@@ -123,9 +103,7 @@ export default function StudyNotesScreen() {
               <View style={styles.footerIcon}>
                 <CloudDownload size={17} color="#173404" strokeWidth={2} />
               </View>
-              <Text style={styles.footerText}>
-                Tap the cloud icon on a topic to save it for offline reading.
-              </Text>
+              <Text style={styles.footerText}>Tap the cloud icon on a topic to save it for offline reading.</Text>
             </View>
           </GlassSurface>
         </ScrollView>
@@ -140,16 +118,11 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: GlassColors.offWhite },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 130 },
-
   subjectScroll: { marginBottom: 18 },
   subjectChip: { paddingHorizontal: 20, paddingVertical: 11 },
   subjectChipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.65 },
-  subjectChipActive: {
-    paddingHorizontal: 20, paddingVertical: 11, borderRadius: 16, marginRight: 10,
-    backgroundColor: GlassColors.lime, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
-  },
+  subjectChipActive: { paddingHorizontal: 20, paddingVertical: 11, borderRadius: 16, marginRight: 10, backgroundColor: GlassColors.lime, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   subjectChipActiveLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: '#173404' },
-
   topicList: { gap: 10 },
   emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, textAlign: 'center', paddingVertical: 24 },
   topicRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15 },
@@ -157,7 +130,6 @@ const styles = StyleSheet.create({
   topicName: { flex: 1, fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
   downloadBtn: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.5)' },
   downloadBtnDone: { backgroundColor: GlassColors.lime },
-
   footerNote: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   footerIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(159,203,46,0.35)', alignItems: 'center', justifyContent: 'center' },
   footerText: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, lineHeight: 17 },

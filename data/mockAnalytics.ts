@@ -1,7 +1,6 @@
 /**
  * MOCK DATA — performance analytics (PRD section 18). Real numbers
- * come from aggregated CBT attempt history once a backend exists;
- * these are static placeholders shaped to match Screens 20/21 exactly.
+ * come from aggregated CBT attempt history once a backend exists.
  */
 export const MOCK_OVERVIEW = {
   overallAccuracy: 74,
@@ -26,12 +25,6 @@ export const MOCK_STRONGEST_TOPICS: TopicStat[] = [
   { name: 'Ecological Adaptations', subject: 'Biology', value: 89 },
 ];
 
-/**
- * Maps a topic name shown in Analytics -> Topics back to a real
- * topic id in the content data, so tapping a row can jump to Study
- * Notes (confirmed destination). Falls back to undefined if no match
- * exists yet in the mock content set.
- */
 export const TOPIC_NAME_TO_ID: Record<string, string> = {
   'Organic Chemistry': 'organic-chemistry',
   'Electrochemistry': 'electrochemistry',

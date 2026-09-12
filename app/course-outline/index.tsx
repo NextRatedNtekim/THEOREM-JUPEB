@@ -10,14 +10,6 @@ import { getSubjects } from '../../services/content';
 import { useStudentProfile } from '../../store/StudentProfileContext';
 import type { Subject } from '../../data/mockSubjects';
 
-/**
- * Matches 08_Course Outline.
- *
- * Amended per your instruction: Topic Breakdown, Practical Outline,
- * and Exam Format & Weighting rows removed — that content lives inside
- * the outline document itself. Only "Full course outline (PDF)" and
- * "Recommended texts" remain.
- */
 export default function CourseOutlineScreen() {
   const { subjectIds: chosenSubjectIds } = useStudentProfile();
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -66,11 +58,7 @@ export default function CourseOutlineScreen() {
             })}
           </ScrollView>
 
-          <GlassSurface
-            borderRadius={18}
-            gradientColors={['rgba(159,203,46,0.45)', 'rgba(62,90,23,0.3)']}
-            style={{ marginBottom: 10 }}
-          >
+          <GlassSurface borderRadius={18} gradientColors={['rgba(159,203,46,0.45)', 'rgba(62,90,23,0.3)']} style={{ marginBottom: 10 }}>
             <View style={styles.heroRow}>
               <View style={styles.heroIcon}>
                 <FileText size={18} color="#173404" strokeWidth={2} />
@@ -112,21 +100,15 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: GlassColors.offWhite },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 130 },
-
   subjectScroll: { marginBottom: 18 },
   subjectChip: { paddingHorizontal: 20, paddingVertical: 11 },
   subjectChipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.65 },
-  subjectChipActive: {
-    paddingHorizontal: 20, paddingVertical: 11, borderRadius: 16, marginRight: 10,
-    backgroundColor: GlassColors.lime, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)',
-  },
+  subjectChipActive: { paddingHorizontal: 20, paddingVertical: 11, borderRadius: 16, marginRight: 10, backgroundColor: GlassColors.lime, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   subjectChipActiveLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: '#173404' },
-
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   heroIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   heroTitle: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
   heroSub: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.7, marginTop: 1 },
-
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 15 },
   rowIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },

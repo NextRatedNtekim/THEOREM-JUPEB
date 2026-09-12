@@ -11,9 +11,9 @@ export const Radius = {
   sm: 8,
   md: 12,
   lg: 16,
-  pill: 999, // used on primary buttons + input fields (fully rounded)
+  pill: 999,
 };
 
 export const Layout = {
-  screenPadding: 24, // matches the ~24px side margin seen across every screen
+  screenPadding: 24,
 };

@@ -23,8 +23,6 @@ export default function RootLayout() {
     Manrope_800ExtraBold,
   });
 
-  // Relies on the OS status bar (see chat notes) — no custom status bar
-  // row is drawn anywhere in the app.
   if (!fontsLoaded) {
     return (
       <View style={styles.loading}>
@@ -41,6 +39,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="(auth)" />
+          <Stack.Screen name="combination" />
           <Stack.Screen name="(tabs)" />
         </Stack>
       </AppProviders>

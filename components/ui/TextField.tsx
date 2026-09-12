@@ -5,10 +5,7 @@ import { Typography } from '../../constants/typography';
 import { Spacing } from '../../constants/spacing';
 import { GlassSurface } from './GlassSurface';
 
-type Props = TextInputProps & {
-  label: string;
-  error?: string;
-};
+type Props = TextInputProps & { label: string; error?: string };
 
 export function TextField({ label, error, style, ...inputProps }: Props) {
   return (
@@ -28,24 +25,8 @@ export function TextField({ label, error, style, ...inputProps }: Props) {
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: Spacing.md },
-  label: {
-    ...Typography.label,
-    color: Colors.textPrimary,
-    marginBottom: Spacing.sm,
-  },
-  input: {
-    height: 52,
-    paddingHorizontal: Spacing.md,
-    ...Typography.body,
-    color: Colors.textPrimary,
-  },
-  inputError: {
-    borderColor: Colors.error,
-    borderWidth: 1,
-  },
-  errorText: {
-    ...Typography.caption,
-    color: Colors.error,
-    marginTop: Spacing.xs,
-  },
+  label: { ...Typography.label, color: Colors.textPrimary, marginBottom: Spacing.sm },
+  input: { height: 52, paddingHorizontal: Spacing.md, ...Typography.body, color: Colors.textPrimary },
+  inputError: { borderColor: Colors.error, borderWidth: 1 },
+  errorText: { ...Typography.caption, color: Colors.error, marginTop: Spacing.xs },
 });

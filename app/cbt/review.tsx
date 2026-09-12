@@ -10,14 +10,6 @@ import { useCbtSession } from '../../store/CbtSessionContext';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-/**
- * "Review answers" — linked from Results (Screen 17) but has NO
- * design of its own anywhere in the provided screens. Built with my
- * own judgment on layout (plain, functional, consistent with the
- * existing glass components) since PRD section 15 explicitly calls
- * for "question review where appropriate" — flag if you want this
- * redesigned once you have a mockup for it.
- */
 export default function CbtReviewScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -68,14 +60,7 @@ export default function CbtReviewScreen() {
                     const isCorrectOption = optIndex === question.correctIndex;
                     const isUserChoice = optIndex === userAnswer;
                     return (
-                      <View
-                        key={optIndex}
-                        style={[
-                          styles.optionRow,
-                          isCorrectOption && styles.optionRowCorrect,
-                          isUserChoice && !isCorrectOption && styles.optionRowWrong,
-                        ]}
-                      >
+                      <View key={optIndex} style={[styles.optionRow, isCorrectOption && styles.optionRowCorrect, isUserChoice && !isCorrectOption && styles.optionRowWrong]}>
                         <Text style={styles.optionLetter}>{OPTION_LETTERS[optIndex]}</Text>
                         <Text style={styles.optionText}>{option}</Text>
                       </View>
@@ -95,11 +80,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: GlassColors.offWhite },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft },
-
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
   backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
   topbarTitle: { fontSize: 16, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 },
   qBlock: { padding: 16 },
   qHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
@@ -109,7 +92,6 @@ const styles = StyleSheet.create({
   resultBadgeWrong: { backgroundColor: '#E24B4A' },
   resultBadgeLabel: { fontSize: 10.5, fontFamily: 'Manrope_700Bold', color: '#fff' },
   qText: { fontSize: 14.5, fontFamily: 'Manrope_700Bold', color: GlassColors.ink, lineHeight: 20 },
-
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 12, padding: 12 },
   optionRowCorrect: { backgroundColor: 'rgba(110,154,44,0.3)' },
   optionRowWrong: { backgroundColor: 'rgba(226,75,74,0.18)' },

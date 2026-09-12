@@ -1,15 +1,10 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 /**
- * Study Notes reading-progress store.
- *
- * CONFIRMED: this needs real backend section-read tracking (per-user,
- * synced) once a backend exists — this in-memory version is a MOCK
- * standing in for that, same pattern as Streak/Bookmarks. Do not treat
- * this as the final implementation; it resets on app restart.
+ * Study Notes reading-progress store. CONFIRMED this needs real
+ * backend section-read tracking eventually — this is the MOCK stand-in.
  */
 type NotesProgressContextValue = {
-  /** Set of completed section ids, keyed by topicId. */
   completedByTopic: Record<string, Set<string>>;
   isSectionRead: (topicId: string, sectionId: string) => boolean;
   markSectionRead: (topicId: string, sectionId: string) => void;
@@ -19,7 +14,6 @@ const NotesProgressContext = createContext<NotesProgressContextValue | null>(nul
 
 export function NotesProgressProvider({ children }: { children: React.ReactNode }) {
   const [completedByTopic, setCompletedByTopic] = useState<Record<string, Set<string>>>({
-    // Seeded to match the mockup (2 of 9 sections read for Nutrition).
     nutrition: new Set(['intro-to-nutrition', 'classification-of-nutrients']),
   });
 

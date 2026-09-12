@@ -1,68 +1,54 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Home } from 'lucide-react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GlassColors } from '../../constants/glass-colors';
 import { Typography } from '../../constants/typography';
 
-// const ICONS: Record<string, any> = {
-//   index: Home,
-//   library: BookOpen,
-//   cbt: ClipboardList,
-//   analytics: BarChart3,
-//   profile: User,
-// };
-const ICON_NAMES: Record<string, { outline: keyof typeof Ionicons.glyphMap; filled: keyof typeof Ionicons.glyphMap }> = {
-  index: { outline: 'home-outline', filled: 'home' },
-  library: { outline: 'book-outline', filled: 'book' },
-  cbt: { outline: 'clipboard-outline', filled: 'clipboard' },
-  analytics: { outline: 'bar-chart-outline', filled: 'bar-chart' },
-  profile: { outline: 'person-outline', filled: 'person' },
+/**
+ * Icon system: Material Icons (via @expo/vector-icons) for navigation —
+ * a bundled local font, so it renders correctly on Android without
+ * depending on a remote web font. Lucide stays reserved for
+ * decorative/expressive UI (empty states, the Premium badge, etc.)
+ * per the icon-system spec.
+ */
+const ICON_NAMES: Record<string, keyof typeof MaterialIcons.glyphMap> = {
+  index: 'home',
+  library: 'menu-book',
+  cbt: 'quiz',
+  analytics: 'bar-chart',
+  profile: 'person',
 };
+const LABELS: Record<string, string> = { index: 'Home', library: 'Library', cbt: 'CBT', analytics: 'Analytics', profile: 'Profile' };
 
-const LABELS: Record<string, string> = {
-  index: 'Home',
-  library: 'Library',
-  cbt: 'CBT',
-  analytics: 'Analytics',
-  profile: 'Profile',
-};
-
-/** Matches .tabbar in every Liquid Glass mockup: floating rounded glass pill. */
 export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.container}>
-        <BlurView
-          intensity={Platform.OS === 'web' ? 0 : 20}
-          tint="light"
-          style={StyleSheet.absoluteFill}
-        />
+        <BlurView intensity={Platform.OS === 'web' ? 0 : 34} tint="light" style={StyleSheet.absoluteFill} />
         <View style={styles.fill} />
         <View style={styles.row}>
           {state.routes.map((route, index) => {
             const focused = state.index === index;
-            const Icon = ICON_NAMES[route.name] ?? Home;
+            const iconName = ICON_NAMES[route.name] ?? 'home';
             const label = LABELS[route.name] ?? route.name;
-
             return (
               <Pressable
                 key={route.key}
                 onPress={() => navigation.navigate(route.name)}
                 style={styles.tabItem}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={label}
               >
                 {focused ? (
-                  <LinearGradient
-                    colors={[GlassColors.lime, GlassColors.forest2]}
-                    style={styles.activeIconWrap}
-                  >
-                    <Ionicons size={17} color={GlassColors.forest1} strokeWidth={2.3} />
+                  <LinearGradient colors={[GlassColors.lime, GlassColors.forest2]} style={styles.activeIconWrap}>
+                    <MaterialIcons name={iconName} size={18} color={GlassColors.forest1} />
                   </LinearGradient>
                 ) : (
-                  <Ionicons size={20} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.55} />
+                  <MaterialIcons name={iconName} size={21} color={GlassColors.inkSoft} style={{ opacity: 0.55 }} />
                 )}
                 <Text style={[styles.label, focused && styles.labelActive]}>{label}</Text>
               </Pressable>
@@ -75,49 +61,14 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 22,
-  },
-  container: {
-    borderRadius: 50,
-    overflow: 'hidden',
-    shadowColor: '#12140F',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.22,
-    shadowRadius: 28,
-    elevation: 10,
-  },
-  fill: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.6)',
-    borderRadius: 28,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-  },
+  wrapper: { position: 'absolute', left: 16, right: 16, bottom: 22 },
+  container: { borderRadius: 50, overflow: 'hidden', shadowColor: '#12140F', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.22, shadowRadius: 28, elevation: 10 },
+  // Section 9: more opaque + subtle blur than before (was rgba(...,0.55)
+  // with intensity 50) — still a glass surface, just less see-through.
+  fill: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)', borderRadius: 28 },
+  row: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6 },
   tabItem: { alignItems: 'center', gap: 3, width: 56 },
-  activeIconWrap: {
-    width: 38,
-    height: 30,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  label: {
-    ...Typography.caption,
-    fontSize: 9.5,
-    color: GlassColors.inkSoft,
-    opacity: 0.55,
-  },
+  activeIconWrap: { width: 38, height: 30, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  label: { ...Typography.caption, fontSize: 9.5, color: GlassColors.inkSoft, opacity: 0.55 },
   labelActive: { opacity: 1, color: GlassColors.ink },
 });

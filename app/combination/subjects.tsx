@@ -9,11 +9,6 @@ import { useStudentProfile, COMBINATION_SUBJECT_COUNT } from '../../store/Studen
 import { getSubjectsByTrack } from '../../services/content';
 import type { Subject } from '../../data/mockSubjects';
 
-/**
- * Third step of combination setup — pick exactly 3 subjects (my
- * assumption, see StudentProfileContext.tsx) from the student's track.
- * Completing this lands on Home, now personalized to these subjects.
- */
 export default function SubjectCombinationScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -33,6 +28,9 @@ export default function SubjectCombinationScreen() {
     });
   }, [track]);
 
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+
   const toggle = (id: string) => {
     setSelected((prev) => {
       if (prev.includes(id)) return prev.filter((s) => s !== id);
@@ -41,10 +39,18 @@ export default function SubjectCombinationScreen() {
     });
   };
 
-  const handleFinish = () => {
-    if (selected.length !== COMBINATION_SUBJECT_COUNT) return;
-    setSubjectIds(selected);
-    router.replace('/(tabs)');
+  const handleFinish = async () => {
+    if (selected.length !== COMBINATION_SUBJECT_COUNT || finishing) return;
+    setFinishing(true);
+    setFinishError(null);
+    try {
+      await setSubjectIds(selected);
+      router.replace('/(tabs)');
+    } catch {
+      setFinishError('Could not save your subjects. Please try again.');
+    } finally {
+      setFinishing(false);
+    }
   };
 
   return (
@@ -79,12 +85,13 @@ export default function SubjectCombinationScreen() {
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+            {finishError ? <Text style={styles.errorText}>{finishError}</Text> : null}
             <Pressable
-              style={[styles.ctaBtn, selected.length !== COMBINATION_SUBJECT_COUNT && { opacity: 0.5 }]}
-              disabled={selected.length !== COMBINATION_SUBJECT_COUNT}
+              style={[styles.ctaBtn, (selected.length !== COMBINATION_SUBJECT_COUNT || finishing) && { opacity: 0.5 }]}
+              disabled={selected.length !== COMBINATION_SUBJECT_COUNT || finishing}
               onPress={handleFinish}
             >
-              <Text style={styles.ctaLabel}>Finish setup</Text>
+              {finishing ? <ActivityIndicator color="#173404" /> : <Text style={styles.ctaLabel}>Finish setup</Text>}
             </Pressable>
           </View>
         </>
@@ -99,15 +106,14 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
   topbarTitle: { fontSize: 16, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
   helper: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, paddingHorizontal: 20, marginBottom: 8 },
-
   list: { paddingHorizontal: 20, gap: 10, paddingBottom: 100 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 16, padding: 15 },
   rowSelected: { backgroundColor: GlassColors.lime },
   codeBadge: { width: 40, height: 30, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
   codeBadgeLabel: { fontSize: 10.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
   rowLabel: { flex: 1, fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
-
   footer: { paddingHorizontal: 20, paddingTop: 10 },
   ctaBtn: { backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   ctaLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
+  errorText: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#E5484D', marginBottom: 8, textAlign: 'center' },
 });
