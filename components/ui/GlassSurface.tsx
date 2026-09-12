@@ -3,6 +3,7 @@ import { View, StyleSheet, ViewStyle, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 
 type Props = {
   children: React.ReactNode;
@@ -14,13 +15,18 @@ type Props = {
 };
 
 export function GlassSurface({ children, style, intensity = 40, tint = 'light', borderRadius = 20, gradientColors }: Props) {
-  const fillColor =
-    tint === 'dark' ? GlassColors.glassDarkFill : tint === 'strong' ? GlassColors.glassFillStrong : GlassColors.glassFill;
-  const borderColor = tint === 'dark' ? GlassColors.glassDarkBorder : GlassColors.glassBorder;
+  const { colors, scheme } = useTheme();
+  const fillColor = tint === 'dark' ? colors.glassDarkFill : tint === 'strong' ? colors.glassFillStrong : colors.glassFill;
+  const borderColor = tint === 'dark' ? colors.glassDarkBorder : colors.glassBorder;
+  // Dark-tint surfaces (premium banners etc.) are deliberately dark
+  // cards regardless of app theme, so they always blur dark. Light/
+  // strong surfaces should sample correctly against whichever
+  // background the app scheme actually renders.
+  const blurTint = tint === 'dark' ? 'dark' : scheme === 'dark' ? 'dark' : 'light';
 
   return (
     <View style={[{ borderRadius, overflow: 'hidden' }, styles.shadow, style]}>
-      <BlurView intensity={Platform.OS === 'web' ? 0 : intensity} tint={tint === 'dark' ? 'dark' : 'light'} style={[StyleSheet.absoluteFill]} />
+      <BlurView intensity={Platform.OS === 'web' ? 0 : intensity} tint={blurTint} style={[StyleSheet.absoluteFill]} />
       {gradientColors ? (
         <LinearGradient colors={gradientColors} style={[StyleSheet.absoluteFill, { borderRadius, borderWidth: 1, borderColor }]} />
       ) : (

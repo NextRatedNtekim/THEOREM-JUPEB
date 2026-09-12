@@ -34,21 +34,21 @@ export const OnboardingAssets = {
   slide3: require('../assets/images/onboarding/onboarding-3.png'),
 };
 export const AuthAssets = {
-  landing: require('../assets/images/auth/auth-landing-art.png'),
-  login: require('../assets/images/auth/login-art.png'),
-  signup: require('../assets/images/auth/signup-art.png'),
-  forgotPassword: require('../assets/images/auth/forgot-password-art.png'),
-  verifyOtp: require('../assets/images/auth/verify-otp-art.png'),
+  // landing: require('../assets/images/auth/auth-landing-art.png'),
+  // login: require('../assets/images/auth/login-art.png'),
+  // signup: require('../assets/images/auth/signup-art.png'),
+  // forgotPassword: require('../assets/images/auth/forgot-password-art.png'),
+  // verifyOtp: require('../assets/images/auth/verify-otp-art.png'),
 };
 
 export const Illustrations = {
-  emptyBookmarks: require('../assets/illustrations/empty-bookmarks.png'),
-  emptyDownloads: require('../assets/illustrations/empty-downloads.png'),
-  cbtSubmitConfirm: require('../assets/illustrations/cbt-submit-confirm.png'),
-  resultsPass: require('../assets/illustrations/results-pass.png'),
-  resultsReview: require('../assets/illustrations/results-review.png'),
-  premiumLocked: require('../assets/illustrations/premium-locked.png'),
-  noConnection: require('../assets/illustrations/no-connection.png'),
+  // emptyBookmarks: require('../assets/illustrations/empty-bookmarks.png'),
+  // emptyDownloads: require('../assets/illustrations/empty-downloads.png'),
+  // cbtSubmitConfirm: require('../assets/illustrations/cbt-submit-confirm.png'),
+  // resultsPass: require('../assets/illustrations/results-pass.png'),
+  // resultsReview: require('../assets/illustrations/results-review.png'),
+  // premiumLocked: require('../assets/illustrations/premium-locked.png'),
+  // noConnection: require('../assets/illustrations/no-connection.png'),
 };
 
 export const Icons = {

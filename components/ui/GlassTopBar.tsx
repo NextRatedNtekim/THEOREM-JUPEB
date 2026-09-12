@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './GlassSurface';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 
 type Props = {
   title: string;
@@ -16,6 +16,7 @@ type Props = {
 export function GlassTopBar({ title, rightIcon: RightIcon, onRightPress, fallbackHref = '/(tabs)' }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   const handleBack = () => {
     if (router.canGoBack()) router.back();
@@ -26,14 +27,14 @@ export function GlassTopBar({ title, rightIcon: RightIcon, onRightPress, fallbac
     <View style={[styles.row, { paddingTop: insets.top + 14 }]}>
       <GlassSurface borderRadius={14} style={styles.btnSurface}>
         <Pressable style={styles.btn} onPress={handleBack}>
-          <ChevronLeft size={18} color={GlassColors.ink} strokeWidth={2} />
+          <ChevronLeft size={18} color={colors.ink} strokeWidth={2} />
         </Pressable>
       </GlassSurface>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
       {RightIcon ? (
         <GlassSurface borderRadius={14} style={styles.btnSurface}>
           <Pressable style={styles.btn} onPress={onRightPress}>
-            <RightIcon size={17} color={GlassColors.ink} strokeWidth={2} />
+            <RightIcon size={17} color={colors.ink} strokeWidth={2} />
           </Pressable>
         </GlassSurface>
       ) : (
@@ -47,5 +48,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 6 },
   btnSurface: { width: 40, height: 40 },
   btn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontSize: 19, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
+  title: { flex: 1, fontSize: 19, fontFamily: 'Manrope_800ExtraBold' },
 });

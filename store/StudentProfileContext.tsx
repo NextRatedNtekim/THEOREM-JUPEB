@@ -22,6 +22,7 @@ type StudentProfileContextValue = {
   university: string | null;
   subjectIds: string[];
   isPremium: boolean;
+  isAdmin: boolean;
   isComplete: boolean;
   setTrack: (track: AcademicCategory) => Promise<void>;
   setUniversity: (university: string) => Promise<void>;
@@ -126,6 +127,7 @@ export function StudentProfileProvider({ children }: { children: React.ReactNode
       university: profile?.university ?? null,
       subjectIds,
       isPremium: profile?.is_premium ?? false,
+      isAdmin: profile?.is_admin ?? false,
       isComplete,
       setTrack,
       setUniversity,

@@ -24,7 +24,46 @@ export const GlassColors = {
   screenBgTop: '#F5F7F8',
   screenBgMid: '#EEF2E4',
   screenBgBottom: '#E6ECDA',
+
+  tabBarFill: 'rgba(255,255,255,0.82)',
+  tabBarBorder: 'rgba(255,255,255,0.75)',
 } as const;
+
+/**
+ * Dark-mode tokens — copied directly from the dark-mode mockups
+ * (01_home_tab_dark, 16_cbt_active_question_dark, 22_profile_dark,
+ * 25_notifications_center_dark all use this identical set). Lime,
+ * forest, red and amber are unchanged; ink/background/glass values
+ * invert for a dark surface.
+ */
+export const GlassColorsDark = {
+  ...GlassColors,
+  ink: '#F1F4EC',
+  inkSoft: '#B9C2AC',
+  offWhite: '#14170F',
+
+  glassFill: 'rgba(255,255,255,0.07)',
+  glassFillStrong: 'rgba(255,255,255,0.11)',
+  glassBorder: 'rgba(255,255,255,0.09)',
+  glassDarkFill: 'rgba(18,20,15,0.35)',
+  glassDarkBorder: 'rgba(255,255,255,0.04)',
+
+  screenBgTop: '#1B1F14',
+  screenBgMid: '#12140F',
+  screenBgBottom: '#171A11',
+
+  // Not given an explicit token in the source mockups' :root block, but
+  // present in the compiled .tabbar rule of 01_home_tab_dark.html —
+  // copied from there rather than guessed.
+  tabBarFill: 'rgba(255,255,255,0.09)',
+  tabBarBorder: 'rgba(255,255,255,0.1)',
+} as const;
+
+export function getGlassColors(scheme: 'light' | 'dark') {
+  return scheme === 'dark' ? GlassColorsDark : GlassColors;
+}
+
+export type GlassColorSet = Record<keyof typeof GlassColors, string>;
 
 export const GlassBlobs = [
   {

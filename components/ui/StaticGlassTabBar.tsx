@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { MaterialIcons } from '@expo/vector-icons';
 import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 
 const TABS = [
   { key: 'index', href: '/(tabs)', icon: 'home', label: 'Home' },
@@ -16,11 +17,12 @@ const TABS = [
 
 export function StaticGlassTabBar({ active }: { active: (typeof TABS)[number]['key'] }) {
   const router = useRouter();
+  const { colors, scheme } = useTheme();
   return (
     <View style={styles.wrapper}>
       <View style={styles.container}>
-        <BlurView intensity={Platform.OS === 'web' ? 0 : 34} tint="light" style={StyleSheet.absoluteFill} />
-        <View style={styles.fill} />
+        <BlurView intensity={Platform.OS === 'web' ? 0 : 34} tint={scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <View style={[styles.fill, { backgroundColor: colors.tabBarFill, borderColor: colors.tabBarBorder }]} />
         <View style={styles.row}>
           {TABS.map((tab) => {
             const focused = tab.key === active;
@@ -31,9 +33,9 @@ export function StaticGlassTabBar({ active }: { active: (typeof TABS)[number]['k
                     <MaterialIcons name={tab.icon} size={18} color={GlassColors.forest1} />
                   </LinearGradient>
                 ) : (
-                  <MaterialIcons name={tab.icon} size={21} color={GlassColors.inkSoft} style={{ opacity: 0.55 }} />
+                  <MaterialIcons name={tab.icon} size={21} color={colors.inkSoft} style={{ opacity: 0.55 }} />
                 )}
-                <Text style={[styles.label, focused && styles.labelActive]}>{tab.label}</Text>
+                <Text style={[styles.label, { color: colors.inkSoft }, focused && { color: colors.ink, opacity: 1 }]}>{tab.label}</Text>
               </Pressable>
             );
           })}
@@ -46,10 +48,9 @@ export function StaticGlassTabBar({ active }: { active: (typeof TABS)[number]['k
 const styles = StyleSheet.create({
   wrapper: { position: 'absolute', left: 16, right: 16, bottom: 22 },
   container: { borderRadius: 28, overflow: 'hidden', shadowColor: '#12140F', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.22, shadowRadius: 28, elevation: 10 },
-  fill: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)', borderRadius: 28 },
+  fill: { ...StyleSheet.absoluteFillObject, borderWidth: 1, borderRadius: 28 },
   row: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6 },
   tabItem: { alignItems: 'center', gap: 3, width: 56 },
   activeIconWrap: { width: 38, height: 30, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  label: { fontSize: 9.5, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.55 },
-  labelActive: { opacity: 1, color: GlassColors.ink },
+  label: { fontSize: 9.5, fontFamily: 'Manrope_700Bold', opacity: 0.55 },
 });
