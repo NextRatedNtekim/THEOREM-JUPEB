@@ -14,7 +14,7 @@
     "android": {
       "package": "com.theorem.jupeb",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logo/logo-mark-white.png",
+        "foregroundImage": "./assets/logo/adaptive-icon.png",
         "backgroundColor": "#5C7D26"
       }
     },
