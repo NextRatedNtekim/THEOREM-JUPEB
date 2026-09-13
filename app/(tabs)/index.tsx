@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { Avatar } from '../../components/ui/Avatar';
+import { PremiumBadge } from '../../components/ui/PremiumBadge';
 import { GlassColors, type GlassColorSet } from '../../constants/glass-colors';
 import { usePremium } from '../../store/PremiumContext';
 import { useAuth } from '../../store/AuthContext';
@@ -91,12 +92,7 @@ export default function HomeScreen() {
               <Text style={[styles.greetingLabel, { color: colors.inkSoft }]}>{isEmpty ? 'Welcome to THEOREM' : 'Good to see you'}</Text>
               <View style={styles.greetingRow}>
                 <Text style={[styles.greetingName, { color: colors.ink }]}>{resolvedName ?? 'Student'}</Text>
-                {isPremium && !isEmpty && (
-                  <View style={[styles.premiumPill, { backgroundColor: colors.lime }]}>
-                    <Crown size={11} color="#173404" strokeWidth={2.5} />
-                    {/* <Text style={styles.premiumPillLabel}>Premium</Text> */}
-                  </View>
-                )}
+                {!isEmpty && <PremiumBadge visible={isPremium} />}
               </View>
             </View>
           </Pressable>
@@ -267,8 +263,6 @@ const styles = StyleSheet.create({
   greetingLabel: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.65 },
   greetingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 1 },
   greetingName: { fontSize: 21, fontFamily: 'Manrope_800ExtraBold' },
-  premiumPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10 },
-  premiumPillLabel: { fontSize: 10, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   bellBtnSurface: { width: 42, height: 42 },
   bellBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bellDot: { position: 'absolute', top: 9, right: 10, width: 7, height: 7, borderRadius: 4, backgroundColor: '#E24B4A', borderWidth: 1.5, borderColor: '#fff' },

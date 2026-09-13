@@ -1,7 +1,17 @@
 /**
  * Content service — the single seam between screens and academic
- * content. Every function here returns mock data today; swap the
- * bodies for real backend calls later without touching screen code.
+ * content (subjects, topics, notes, questions, course outlines).
+ *
+ * Every function here returns mock data today. When a real backend
+ * exists (Supabase, per the agreed roadmap), only the function BODIES
+ * change — swap the mock array lookups for supabase.from(...) calls.
+ * No screen should ever import data/mockSubjects.ts directly; import
+ * from here instead, so this file stays the only thing that needs to
+ * change later.
+ *
+ * All functions are async (return Promises) even though the mock
+ * versions resolve instantly — this matches the shape real network
+ * calls will have, so screens are already written correctly for it.
  */
 import {
   SUBJECTS,
@@ -14,12 +24,12 @@ import {
   type NoteSection,
   type Track,
 } from '../data/mockSubjects';
-import { PAST_QUESTION_YEARS, MOCK_PAST_QUESTIONS, type PastQuestionYear, type PastQuestion } from '../data/mockPastQuestions';
 
 export async function getSubjects(): Promise<Subject[]> {
   return SUBJECTS;
 }
 
+/** Subjects belonging to a track (science/arts) — used by the post-auth combination setup. */
 export async function getSubjectsByTrack(track: Track): Promise<Subject[]> {
   return SUBJECTS.filter((s) => s.track === track);
 }
@@ -52,6 +62,7 @@ export async function getNoteSections(topicId: string): Promise<NoteSection[]> {
   return MOCK_SECTIONS[topicId] ?? [];
 }
 
+/** A question annotated with which subject/topic it came from — shape the CBT engine works with. */
 export type CbtQuestion = {
   id: string;
   subjectId: string;
@@ -62,6 +73,17 @@ export type CbtQuestion = {
   correctIndex: number;
 };
 
+/**
+ * All available mock questions across the given subjects (topic-
+ * agnostic — CBT Setup's "Specific/Random topics" toggle doesn't yet
+ * have a topic picker of its own in the design, so both modes draw
+ * from the same pool for now).
+ *
+ * MOCK DATA CAVEAT: only a handful of sample questions exist per topic
+ * today. If a session requests more questions than exist across the
+ * chosen subjects, the caller gets back everything available — it's
+ * the caller's job to tell the user the session was capped.
+ */
 export async function getQuestionsForSubjects(subjectIds: string[]): Promise<CbtQuestion[]> {
   const out: CbtQuestion[] = [];
   for (const subject of SUBJECTS) {
@@ -76,18 +98,10 @@ export async function getQuestionsForSubjects(subjectIds: string[]): Promise<Cbt
   return out;
 }
 
+/** All available mock questions for a single topic (used by the "Start practice" shortcut from Topic Questions). */
 export async function getQuestionsForTopic(topicId: string): Promise<CbtQuestion[]> {
   const found = await getTopic(topicId);
   if (!found) return [];
   const qs = MOCK_QUESTIONS[topicId] ?? [];
   return qs.map((q) => ({ ...q, subjectId: found.subject.id, subjectName: found.subject.name, topicId }));
-}
-
-/** Past Questions — available years for a subject (empty if none loaded yet). */
-export async function getPastQuestionYears(subjectId: string): Promise<PastQuestionYear[]> {
-  return PAST_QUESTION_YEARS[subjectId] ?? [];
-}
-
-export async function getPastQuestions(subjectId: string, year: number): Promise<PastQuestion[]> {
-  return MOCK_PAST_QUESTIONS[`${subjectId}-${year}`] ?? [];
 }
