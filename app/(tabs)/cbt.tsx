@@ -5,7 +5,7 @@ import { Check, Minus, Plus, Clock, GraduationCap, ChevronRight, History } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { getSubjects } from '../../services/content';
 import { useCbtSession } from '../../store/CbtSessionContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
@@ -18,6 +18,7 @@ const MAX_QUESTIONS = 50;
 export default function CbtSetupScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { startSession } = useCbtSession();
   const { subjectIds: chosenSubjectIds } = useStudentProfile();
 
@@ -70,36 +71,36 @@ export default function CbtSetupScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 20 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.headerRow}>
-          <Text style={styles.h1}>Practice CBT</Text>
-          <Pressable style={styles.historyBtn} onPress={() => router.push('/cbt/history')}>
-            <History size={16} color={GlassColors.forest1} strokeWidth={2} />
-            <Text style={styles.historyBtnLabel}>History</Text>
+          <Text style={[styles.h1, { color: colors.ink }]}>Practice CBT</Text>
+          <Pressable style={[styles.historyBtn, { backgroundColor: 'rgba(159,203,46,0.28)' }]} onPress={() => router.push('/cbt/history')}>
+            <History size={16} color={colors.forest1} strokeWidth={2} />
+            <Text style={[styles.historyBtnLabel, { color: colors.forest1 }]}>History</Text>
           </Pressable>
         </View>
 
         {loading ? (
-          <ActivityIndicator color={GlassColors.forest1} style={{ marginTop: 40 }} />
+          <ActivityIndicator color={colors.forest1} style={{ marginTop: 40 }} />
         ) : (
           <>
-            <Text style={styles.sectionLabel}>SUBJECTS (UP TO {MAX_SUBJECTS})</Text>
+            <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>SUBJECTS (UP TO {MAX_SUBJECTS})</Text>
             <View style={styles.chipGrid}>
               {subjects.map((subject) => {
                 const selected = selectedSubjectIds.includes(subject.id);
                 return (
                   <Pressable key={subject.id} onPress={() => toggleSubject(subject.id)}>
                     {selected ? (
-                      <View style={styles.chipActive}>
+                      <View style={[styles.chipActive, { backgroundColor: colors.lime }]}>
                         <Check size={13} color="#173404" strokeWidth={2.5} />
                         <Text style={styles.chipActiveLabel}>{subject.name}</Text>
                       </View>
                     ) : (
                       <GlassSurface borderRadius={14}>
                         <View style={styles.chip}>
-                          <Text style={styles.chipLabel}>{subject.name}</Text>
+                          <Text style={[styles.chipLabel, { color: colors.ink }]}>{subject.name}</Text>
                         </View>
                       </GlassSurface>
                     )}
@@ -107,33 +108,33 @@ export default function CbtSetupScreen() {
                 );
               })}
             </View>
-            <Text style={styles.helperText}>{selectedSubjectIds.length} of {MAX_SUBJECTS} subjects selected</Text>
+            <Text style={[styles.helperText, { color: colors.inkSoft }]}>{selectedSubjectIds.length} of {MAX_SUBJECTS} subjects selected</Text>
 
-            <Text style={styles.sectionLabel}>TOPIC MODE</Text>
+            <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>TOPIC MODE</Text>
             <GlassSurface borderRadius={16} style={{ marginBottom: 20 }}>
               <View style={styles.segmented}>
-                <Pressable style={[styles.segItem, topicMode === 'specific' && styles.segItemActive]} onPress={() => setTopicMode('specific')}>
-                  <Text style={[styles.segLabel, topicMode === 'specific' && styles.segLabelActive]}>Specific topics</Text>
+                <Pressable style={[styles.segItem, topicMode === 'specific' && { backgroundColor: colors.lime }]} onPress={() => setTopicMode('specific')}>
+                  <Text style={[styles.segLabel, { color: colors.inkSoft }, topicMode === 'specific' && styles.segLabelActive]}>Specific topics</Text>
                 </Pressable>
-                <Pressable style={[styles.segItem, topicMode === 'random' && styles.segItemActive]} onPress={() => setTopicMode('random')}>
-                  <Text style={[styles.segLabel, topicMode === 'random' && styles.segLabelActive]}>Random topics</Text>
+                <Pressable style={[styles.segItem, topicMode === 'random' && { backgroundColor: colors.lime }]} onPress={() => setTopicMode('random')}>
+                  <Text style={[styles.segLabel, { color: colors.inkSoft }, topicMode === 'random' && styles.segLabelActive]}>Random topics</Text>
                 </Pressable>
               </View>
             </GlassSurface>
 
-            <Text style={styles.sectionLabel}>NUMBER OF QUESTIONS</Text>
+            <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>NUMBER OF QUESTIONS</Text>
             <GlassSurface borderRadius={20} style={{ marginBottom: 12 }}>
               <View style={styles.questionsCard}>
                 <View>
-                  <Text style={styles.questionsCount}>{numQuestions}</Text>
-                  <Text style={styles.questionsSub}>questions · 1-50 allowed</Text>
+                  <Text style={[styles.questionsCount, { color: colors.ink }]}>{numQuestions}</Text>
+                  <Text style={[styles.questionsSub, { color: colors.inkSoft }]}>questions · 1-50 allowed</Text>
                 </View>
                 <View style={styles.stepperRow}>
-                  <Pressable style={styles.stepperBtn} onPress={() => adjustQuestions(-1)}>
-                    <Minus size={16} color={GlassColors.ink} strokeWidth={2.5} />
+                  <Pressable style={[styles.stepperBtn, { backgroundColor: colors.glassFillStrong }]} onPress={() => adjustQuestions(-1)}>
+                    <Minus size={16} color={colors.ink} strokeWidth={2.5} />
                   </Pressable>
-                  <Pressable style={styles.stepperBtn} onPress={() => adjustQuestions(1)}>
-                    <Plus size={16} color={GlassColors.ink} strokeWidth={2.5} />
+                  <Pressable style={[styles.stepperBtn, { backgroundColor: colors.glassFillStrong }]} onPress={() => adjustQuestions(1)}>
+                    <Plus size={16} color={colors.ink} strokeWidth={2.5} />
                   </Pressable>
                 </View>
               </View>
@@ -141,25 +142,25 @@ export default function CbtSetupScreen() {
 
             <GlassSurface borderRadius={16} style={{ marginBottom: 24 }}>
               <View style={styles.timerNote}>
-                <Clock size={15} color="#173404" strokeWidth={2} />
-                <Text style={styles.timerNoteText}>{numQuestions} questions = {numQuestions} minutes · timer starts once you begin</Text>
+                <Clock size={15} color={colors.forest1} strokeWidth={2} />
+                <Text style={[styles.timerNoteText, { color: colors.ink }]}>{numQuestions} questions = {numQuestions} minutes · timer starts once you begin</Text>
               </View>
             </GlassSurface>
 
-            <Pressable style={[styles.startBtn, selectedSubjectIds.length === 0 && { opacity: 0.5 }]} disabled={selectedSubjectIds.length === 0} onPress={handleStart}>
+            <Pressable style={[styles.startBtn, { backgroundColor: colors.lime }, selectedSubjectIds.length === 0 && { opacity: 0.5 }]} disabled={selectedSubjectIds.length === 0} onPress={handleStart}>
               <Text style={styles.startBtnLabel}>Start practice CBT</Text>
             </Pressable>
 
             <GlassSurface borderRadius={18} style={{ marginTop: 14 }}>
               <Pressable style={styles.examRow} onPress={() => router.push('/cbt/exam-simulation')}>
-                <View style={styles.examIcon}>
-                  <GraduationCap size={18} color="#173404" strokeWidth={2} />
+                <View style={[styles.examIcon, { backgroundColor: 'rgba(110,154,44,0.32)' }]}>
+                  <GraduationCap size={18} color={colors.forest1} strokeWidth={2} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.examTitle}>JUPEB Exam Simulation</Text>
-                  <Text style={styles.examSub}>Fixed 3 subjects · 50 questions · 40 min</Text>
+                  <Text style={[styles.examTitle, { color: colors.ink }]}>JUPEB Exam Simulation</Text>
+                  <Text style={[styles.examSub, { color: colors.inkSoft }]}>Fixed 3 subjects · 50 questions · 40 min</Text>
                 </View>
-                <ChevronRight size={16} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.4} />
+                <ChevronRight size={16} color={colors.inkSoft} strokeWidth={2} opacity={0.4} />
               </Pressable>
             </GlassSurface>
           </>
@@ -170,35 +171,34 @@ export default function CbtSetupScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 130 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
-  h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  historyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(159,203,46,0.28)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
-  historyBtnLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.forest1 },
-  sectionLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.4 },
+  h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold' },
+  historyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  historyBtnLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold' },
+  sectionLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', opacity: 0.6, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.4 },
   chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   chip: { paddingHorizontal: 16, paddingVertical: 10 },
-  chipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.65 },
-  chipActive: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, backgroundColor: GlassColors.lime },
+  chipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', opacity: 0.65 },
+  chipActive: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14 },
   chipActiveLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: '#173404' },
-  helperText: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.5, marginBottom: 20 },
+  helperText: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.5, marginBottom: 20 },
   segmented: { flexDirection: 'row', padding: 4 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 12 },
-  segItemActive: { backgroundColor: GlassColors.lime },
-  segLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6 },
+  segLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', opacity: 0.6 },
   segLabelActive: { color: '#173404', opacity: 1 },
   questionsCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18 },
-  questionsCount: { fontSize: 30, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  questionsSub: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginTop: 2 },
+  questionsCount: { fontSize: 30, fontFamily: 'Manrope_800ExtraBold' },
+  questionsSub: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, marginTop: 2 },
   stepperRow: { flexDirection: 'row', gap: 8 },
-  stepperBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
+  stepperBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   timerNote: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
-  timerNoteText: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#173404', lineHeight: 17 },
-  startBtn: { backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
+  timerNoteText: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', lineHeight: 17 },
+  startBtn: { borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   startBtnLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   examRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15 },
-  examIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(110,154,44,0.32)', alignItems: 'center', justifyContent: 'center' },
-  examTitle: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  examSub: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginTop: 1 },
+  examIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  examTitle: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold' },
+  examSub: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, marginTop: 1 },
 });

@@ -5,14 +5,16 @@ import { Search, Bell, GraduationCap, ChevronRight, NotebookText, HelpCircle, Fi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
-import { GlassColors, LibraryTints } from '../../constants/glass-colors';
+import { LibraryTints } from '../../constants/glass-colors';
 import { useNotifications } from '../../store/NotificationsContext';
+import { useTheme } from '../../store/ThemeContext';
 
 type Row = { key: string; icon: any; tint: keyof typeof LibraryTints; title: string; subtitle: string; onPress: () => void };
 
 export default function LibraryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { unreadCount } = useNotifications();
 
   const rows: Row[] = [
@@ -24,20 +26,20 @@ export default function LibraryScreen() {
   ];
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Text style={styles.h1}>Library</Text>
+          <Text style={[styles.h1, { color: colors.ink }]}>Library</Text>
           <View style={styles.headerActions}>
             <GlassSurface borderRadius={16} style={styles.iconBtnSurface}>
               <Pressable style={styles.iconBtn}>
-                <Search size={18} color={GlassColors.ink} strokeWidth={2} />
+                <Search size={18} color={colors.ink} strokeWidth={2} />
               </Pressable>
             </GlassSurface>
             <GlassSurface borderRadius={16} style={styles.iconBtnSurface}>
               <Pressable style={styles.iconBtn} onPress={() => router.push('/notifications')}>
-                <Bell size={18} color={GlassColors.ink} strokeWidth={2} />
+                <Bell size={18} color={colors.ink} strokeWidth={2} />
                 {unreadCount > 0 && <View style={styles.bellDot} />}
               </Pressable>
             </GlassSurface>
@@ -65,10 +67,10 @@ export default function LibraryScreen() {
                     <Icon size={19} color={tint.fg} strokeWidth={2} />
                   </View>
                   <View style={styles.libText}>
-                    <Text style={styles.libTitle}>{row.title}</Text>
-                    <Text style={styles.libSub}>{row.subtitle}</Text>
+                    <Text style={[styles.libTitle, { color: colors.ink }]}>{row.title}</Text>
+                    <Text style={[styles.libSub, { color: colors.inkSoft }]}>{row.subtitle}</Text>
                   </View>
-                  <ChevronRight size={17} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.4} />
+                  <ChevronRight size={17} color={colors.inkSoft} strokeWidth={2} opacity={0.4} />
                 </Pressable>
               </GlassSurface>
             );
@@ -80,10 +82,10 @@ export default function LibraryScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 130 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, marginBottom: 6 },
-  h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
+  h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold' },
   headerActions: { flexDirection: 'row', gap: 10 },
   iconBtnSurface: { width: 42, height: 42 },
   iconBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -96,6 +98,6 @@ const styles = StyleSheet.create({
   libRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   libIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   libText: { flex: 1 },
-  libTitle: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  libSub: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.65, marginTop: 1 },
+  libTitle: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold' },
+  libSub: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.65, marginTop: 1 },
 });

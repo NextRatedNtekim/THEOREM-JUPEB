@@ -9,6 +9,7 @@ import { Colors } from '../../constants/colors';
 import { Typography } from '../../constants/typography';
 import { Layout, Spacing } from '../../constants/spacing';
 import { useAuth } from '../../store/AuthContext';
+import { isValidEmail } from '../../lib/validation';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -20,13 +21,23 @@ export default function ForgotPasswordScreen() {
 
   const handleConfirm = async () => {
     if (loading) return;
-    if (!email.trim()) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       setFormError('Enter your email.');
+      return;
+    }
+    if (!isValidEmail(trimmedEmail)) {
+      setFormError('Enter a valid email address.');
       return;
     }
     setLoading(true);
     setFormError(null);
-    const { error } = await sendPasswordReset(email.trim());
+    // CHANGED: sendPasswordReset now enforces its own minimum interval
+    // between requests (see AuthContext) and returns a clear message
+    // if this is called again too soon — that message is shown as-is
+    // here rather than treated as a hard failure, since `sent` should
+    // NOT flip to true in that case (nothing new was actually sent).
+    const { error } = await sendPasswordReset(trimmedEmail);
     setLoading(false);
     if (error) {
       setFormError(error);

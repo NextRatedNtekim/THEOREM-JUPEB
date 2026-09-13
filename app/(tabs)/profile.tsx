@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   userEmail: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, marginTop: 1 },
   universityRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
   universityText: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', opacity: 0.7 },
-  editBtn: { width: 34, height: 34, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
+  editBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   premiumRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   premiumIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   premiumTitle: { fontSize: 14, fontFamily: 'Manrope_800ExtraBold', color: '#fff' },

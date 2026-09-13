@@ -6,8 +6,8 @@ import { GlassBackground } from '../components/ui/GlassBackground';
 import { TheoremMark } from '../components/ui/TheoremMark';
 import { Colors, Gradients } from '../constants/colors';
 import { Typography } from '../constants/typography';
-import { useAuth } from '../store/AuthContext';
 import { isProfileComplete } from '../lib/session';
+import { useAuth } from '../store/AuthContext';
 
 /**
  * DEV-ONLY SHORTCUT. Set to false to restore the real Splash ->

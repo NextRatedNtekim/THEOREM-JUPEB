@@ -94,7 +94,7 @@ export default function HomeScreen() {
                 {isPremium && !isEmpty && (
                   <View style={[styles.premiumPill, { backgroundColor: colors.lime }]}>
                     <Crown size={11} color="#173404" strokeWidth={2.5} />
-                    <Text style={styles.premiumPillLabel}>Premium</Text>
+                    {/* <Text style={styles.premiumPillLabel}>Premium</Text> */}
                   </View>
                 )}
               </View>
@@ -251,9 +251,7 @@ function QuickTile({ icon: Icon, label, onPress, colors }: { icon: any; label: s
   return (
     <Pressable onPress={onPress} style={styles.quickTileWrap}>
       <GlassSurface borderRadius={20} style={styles.quickTile}>
-        <View style={styles.quickIconWrap}>
-          <Icon size={17} color={colors.forest1} strokeWidth={2} />
-        </View>
+        <Icon size={20} color={colors.forest1} strokeWidth={2} style={{ marginBottom: 8 }} />
         <Text style={[styles.quickLabel, { color: colors.ink }]}>{label}</Text>
       </GlassSurface>
     </Pressable>
@@ -292,7 +290,6 @@ const styles = StyleSheet.create({
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20, justifyContent: 'space-between' },
   quickTileWrap: { width: '23%' },
   quickTile: { paddingVertical: 14, paddingHorizontal: 4, alignItems: 'center' },
-  quickIconWrap: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.55)', marginBottom: 8 },
   quickLabel: { fontSize: 10.5, fontFamily: 'Manrope_700Bold', textAlign: 'center', lineHeight: 13 },
   communityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   communityIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(37,211,102,0.2)', alignItems: 'center', justifyContent: 'center' },
