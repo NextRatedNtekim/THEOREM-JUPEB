@@ -5,7 +5,7 @@ import { GlassBackground } from '../components/ui/GlassBackground';
 import { TheoremMark } from '../components/ui/TheoremMark';
 import { Colors } from '../constants/colors';
 import { Typography } from '../constants/typography';
-import { isProfileComplete } from '../lib/session';
+import { checkProfileCompletion, type ProfileCompletionResult } from '../lib/session';
 import { useAuth } from '../store/AuthContext';
 
 /**
@@ -50,6 +50,18 @@ const STEPS: Record<string, Step> = {
   ready: { target: 1, label: 'Ready' },
 };
 
+/**
+ * CHANGED: previously a plain `boolean | null` (true/false from
+ * isProfileComplete(), or null meaning "didn't get to check"). That
+ * collapsed "no profile yet" and "the lookup itself failed" into the
+ * same `false`, so a returning, fully-onboarded user with a network
+ * blip right at cold start got silently routed back into
+ * /combination/track as if they were brand new. This now carries the
+ * real tri-state result through to goTo() so that case can be told
+ * apart from a genuinely incomplete profile.
+ */
+type ProfileState = ProfileCompletionResult['status'] | null;
+
 export default function SplashScreen() {
   const router = useRouter();
   const { status, user } = useAuth();
@@ -90,13 +102,25 @@ export default function SplashScreen() {
     userRef.current = user;
   }, [status, user]);
 
-  const goTo = (isProfileCompleteResult: boolean | null) => {
+  const goTo = (profileState: ProfileState) => {
     if (navigated.current) return;
     navigated.current = true;
     if (statusRef.current === 'unauthenticated' || !userRef.current) {
       router.replace('/onboarding');
+      return;
+    }
+    if (profileState === 'complete') {
+      router.replace('/(tabs)');
+    } else if (profileState === 'error') {
+      // Signed in, but the profile lookup itself failed (dropped
+      // connection right after restoring the session, etc). Land in
+      // the app rather than force a real, fully-onboarded user back
+      // through combination setup — see chat note on this call.
+      router.replace('/(tabs)');
     } else {
-      router.replace(isProfileCompleteResult ? '/(tabs)' : '/combination/track');
+      // 'incomplete', or null (safety-ceiling fired before the check
+      // resolved at all) — unchanged from the original behavior.
+      router.replace('/combination/track');
     }
   };
 
@@ -178,10 +202,11 @@ export default function SplashScreen() {
 
     let cancelled = false;
     (async () => {
-      let complete: boolean | null = null;
+      let profileState: ProfileState = null;
       if (status === 'authenticated' && user) {
-        complete = await isProfileComplete(user.id);
+        const result = await checkProfileCompletion(user.id);
         if (cancelled) return;
+        profileState = result.status;
       }
       advanceTo(STEPS.profileKnown);
 
@@ -190,7 +215,7 @@ export default function SplashScreen() {
       setTimeout(() => {
         if (cancelled) return;
         advanceTo(STEPS.ready);
-        goTo(complete);
+        goTo(profileState);
       }, remainingForEntrance);
     })();
 

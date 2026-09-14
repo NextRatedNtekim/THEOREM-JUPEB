@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
 
 /**
@@ -19,21 +19,22 @@ export default function AdminLayout() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { loading, isAdmin } = useStudentProfile();
+  const { colors } = useTheme();
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="small" color={GlassColors.forest1} />
+      <View style={[styles.center, { backgroundColor: colors.offWhite }]}>
+        <ActivityIndicator size="small" color={colors.forest1} />
       </View>
     );
   }
 
   if (!isAdmin) {
     return (
-      <View style={[styles.center, { paddingTop: insets.top + 40 }]}>
-        <Text style={styles.title}>Admin access required</Text>
-        <Text style={styles.body}>This section is only available to THEOREM content admins.</Text>
-        <Text style={styles.link} onPress={() => router.replace('/(tabs)')}>
+      <View style={[styles.center, { backgroundColor: colors.offWhite, paddingTop: insets.top + 40 }]}>
+        <Text style={[styles.title, { color: colors.ink }]}>Admin access required</Text>
+        <Text style={[styles.body, { color: colors.inkSoft }]}>This section is only available to THEOREM content admins.</Text>
+        <Text style={[styles.link, { color: colors.forest1 }]} onPress={() => router.replace('/(tabs)')}>
           Back to app
         </Text>
       </View>
@@ -44,8 +45,8 @@ export default function AdminLayout() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: GlassColors.offWhite, paddingHorizontal: 32 },
-  title: { fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink, marginBottom: 8 },
-  body: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, textAlign: 'center', opacity: 0.7, marginBottom: 16 },
-  link: { fontSize: 13, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.forest1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  title: { fontSize: 17, fontFamily: 'Manrope_800ExtraBold', marginBottom: 8 },
+  body: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', textAlign: 'center', opacity: 0.7, marginBottom: 16 },
+  link: { fontSize: 13, fontFamily: 'Manrope_800ExtraBold' },
 });

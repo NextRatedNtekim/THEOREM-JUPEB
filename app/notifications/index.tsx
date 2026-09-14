@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CloudDownload, Lightbulb, CalendarClock, Crown, Megaphone, CheckCheck } from 'lucide-react-native';
+import { CalendarClock, CheckCheck, CloudDownload, Crown, Megaphone } from 'lucide-react-native';
+import React, { useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
-import { GlassColors } from '../../constants/glass-colors';
+import type { MockNotification, NotificationCategory } from '../../data/mockNotifications';
 import { useNotifications } from '../../store/NotificationsContext';
-import type { NotificationCategory, MockNotification } from '../../data/mockNotifications';
+import { useTheme } from '../../store/ThemeContext';
 
 type FilterTab = 'all' | NotificationCategory;
 
@@ -40,6 +40,7 @@ const CATEGORY_TINT: Record<NotificationCategory, { bg: string; fg: string }> = 
  */
 export default function NotificationsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const { notifications, markAsRead, markAllAsRead } = useNotifications();
   const [filter, setFilter] = useState<FilterTab>('all');
 
@@ -56,7 +57,7 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <GlassTopBar title="Notifications" rightIcon={CheckCheck} onRightPress={markAllAsRead} />
 
@@ -66,19 +67,19 @@ export default function NotificationsScreen() {
         data={FILTERS}
         keyExtractor={(f) => f.key}
         style={styles.filterRow}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+        contentContainerStyle={styles.filterRowContent}
         renderItem={({ item }) => {
           const active = item.key === filter;
           return (
             <Pressable onPress={() => setFilter(item.key)}>
               {active ? (
-                <View style={styles.filterChipActive}>
+                <View style={[styles.filterChipActive, { backgroundColor: colors.lime }]}>
                   <Text style={styles.filterChipActiveLabel}>{item.label}</Text>
                 </View>
               ) : (
                 <GlassSurface borderRadius={14}>
                   <View style={styles.filterChip}>
-                    <Text style={styles.filterChipLabel}>{item.label}</Text>
+                    <Text style={[styles.filterChipLabel, { color: colors.inkSoft }]}>{item.label}</Text>
                   </View>
                 </GlassSurface>
               )}
@@ -91,26 +92,32 @@ export default function NotificationsScreen() {
         data={Object.entries(grouped)}
         keyExtractor={([day]) => day}
         contentContainerStyle={styles.content}
-        ListEmptyComponent={<Text style={styles.emptyText}>No notifications in this category.</Text>}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text style={[styles.emptyText, { color: colors.inkSoft }]}>No notifications in this category.</Text>
+          </View>
+        }
         renderItem={({ item: [day, items] }) => (
-          <View style={{ marginBottom: 18 }}>
-            <Text style={styles.dayLabel}>{day}</Text>
-            <View style={{ gap: 8 }}>
+          <View style={styles.dayGroup}>
+            <Text style={[styles.dayLabel, { color: colors.inkSoft }]}>{day}</Text>
+            <View style={styles.dayGroupList}>
               {items.map((n) => {
                 const Icon = CATEGORY_ICON[n.category];
                 const tint = CATEGORY_TINT[n.category];
                 return (
-                  <GlassSurface key={n.id} borderRadius={16} tint={n.read ? 'light' : 'strong'}>
+                  <GlassSurface key={n.id} borderRadius={20} tint={n.read ? 'light' : 'strong'}>
                     <Pressable style={styles.notifRow} onPress={() => handlePress(n)}>
                       <View style={[styles.notifIcon, { backgroundColor: tint.bg }]}>
-                        <Icon size={16} color={tint.fg} strokeWidth={2} />
+                        <Icon size={18} color={tint.fg} strokeWidth={2} />
                       </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.notifTitle, !n.read && styles.notifTitleUnread]}>{n.title}</Text>
-                        <Text style={styles.notifBody} numberOfLines={2}>{n.body}</Text>
-                        <Text style={styles.notifTime}>{n.time}</Text>
+                      <View style={styles.notifTextCol}>
+                        <View style={styles.notifTitleRow}>
+                          <Text style={[styles.notifTitle, { color: colors.ink }, !n.read && styles.notifTitleUnread]}>{n.title}</Text>
+                          {!n.read && <View style={[styles.unreadDot, { backgroundColor: colors.forest2 }]} />}
+                        </View>
+                        <Text style={[styles.notifBody, { color: colors.inkSoft }]} numberOfLines={2}>{n.body}</Text>
+                        <Text style={[styles.notifTime, { color: colors.inkSoft }]}>{n.time}</Text>
                       </View>
-                      {!n.read && <View style={styles.unreadDot} />}
                     </Pressable>
                   </GlassSurface>
                 );
@@ -124,20 +131,26 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
-  filterRow: { marginBottom: 12, flexGrow: 0 },
-  filterChip: { paddingHorizontal: 16, paddingVertical: 9 },
-  filterChipLabel: { fontSize: 12.5, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.65 },
-  filterChipActive: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 14, backgroundColor: GlassColors.lime },
-  filterChipActiveLabel: { fontSize: 12.5, fontFamily: 'Manrope_700Bold', color: '#173404' },
-  content: { paddingHorizontal: 20, paddingBottom: 40 },
-  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, textAlign: 'center', paddingVertical: 40 },
-  dayLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.4 },
-  notifRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14 },
-  notifIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  notifTitle: { fontSize: 13.5, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
+  root: { flex: 1 },
+  filterRow: { marginTop: 8, marginBottom: 20, flexGrow: 0 },
+  filterRowContent: { paddingHorizontal: 20, gap: 12 },
+  filterChip: { paddingHorizontal: 18, paddingVertical: 11 },
+  filterChipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', opacity: 0.65 },
+  filterChipActive: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 14 },
+  filterChipActiveLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: '#173404' },
+  content: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 48 },
+  emptyState: { paddingVertical: 60, alignItems: 'center' },
+  emptyText: { fontSize: 13.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, textAlign: 'center' },
+  dayGroup: { marginBottom: 26 },
+  dayGroupList: { gap: 12 },
+  dayLabel: { fontSize: 12.5, fontFamily: 'Manrope_700Bold', opacity: 0.55, marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.6 },
+  notifRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 18 },
+  notifIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  notifTextCol: { flex: 1, gap: 4 },
+  notifTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  notifTitle: { flex: 1, fontSize: 14, fontFamily: 'Manrope_700Bold', lineHeight: 19 },
   notifTitleUnread: { fontFamily: 'Manrope_800ExtraBold' },
-  notifBody: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.7, marginTop: 2, lineHeight: 17 },
-  notifTime: { fontSize: 10.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.45, marginTop: 4 },
-  unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: GlassColors.forest2, marginTop: 4 },
+  notifBody: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.7, lineHeight: 18 },
+  notifTime: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', opacity: 0.45, marginTop: 2 },
+  unreadDot: { width: 7, height: 7, borderRadius: 4, flexShrink: 0 },
 });

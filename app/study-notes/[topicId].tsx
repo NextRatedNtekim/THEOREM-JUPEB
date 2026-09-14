@@ -7,7 +7,7 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { getTopic, getNoteSections } from '../../services/content';
 import { useNotesProgress } from '../../store/NotesProgressContext';
 import type { NoteSection, Subject, Topic } from '../../data/mockSubjects';
@@ -22,6 +22,7 @@ export default function StudyNotesTopicScreen() {
   const [subject, setSubject] = useState<Subject | null>(null);
   const [sections, setSections] = useState<NoteSection[]>([]);
   const { isSectionRead, markSectionRead } = useNotesProgress();
+  const { colors } = useTheme();
 
   useEffect(() => {
     if (!topicId) return;
@@ -44,13 +45,13 @@ export default function StudyNotesTopicScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <GlassTopBar title={topic?.name ?? 'Notes'} rightIcon={Bookmark} onRightPress={() => {}} />
 
       {loading ? (
         <View style={styles.loadingBox}>
-          <ActivityIndicator color={GlassColors.forest1} />
+          <ActivityIndicator color={colors.forest1} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -79,10 +80,10 @@ export default function StudyNotesTopicScreen() {
               return (
                 <GlassSurface key={section.id} borderRadius={16} gradientColors={current ? ['rgba(159,203,46,0.5)', 'rgba(200,242,74,0.3)'] : undefined}>
                   <Pressable style={styles.sectionRow} disabled={!done && !current} onPress={() => (current ? markSectionRead(topicId, section.id) : undefined)}>
-                    <View style={[styles.sectionNum, done && styles.sectionNumDone]}>
-                      {done ? <Check size={13} color="#fff" strokeWidth={3} /> : <Text style={[styles.sectionNumLabel, !current && styles.sectionNumLabelPending]}>{index + 1}</Text>}
+                    <View style={[styles.sectionNum, { backgroundColor: colors.glassFillStrong }, done && styles.sectionNumDone]}>
+                      {done ? <Check size={13} color="#fff" strokeWidth={3} /> : <Text style={[styles.sectionNumLabel, { color: colors.ink }, !current && { color: colors.inkSoft, opacity: 0.4 }]}>{index + 1}</Text>}
                     </View>
-                    <Text style={[styles.sectionName, !done && !current && styles.sectionNamePending]}>{section.name}</Text>
+                    <Text style={[styles.sectionName, { color: colors.ink }, !done && !current && { color: colors.inkSoft, opacity: 0.4 }]}>{section.name}</Text>
                   </Pressable>
                 </GlassSurface>
               );
@@ -90,7 +91,7 @@ export default function StudyNotesTopicScreen() {
           </View>
 
           {currentIndex >= 0 && (
-            <Pressable style={styles.continueBtn} onPress={handleContinueReading}>
+            <Pressable style={[styles.continueBtn, { backgroundColor: colors.lime }]} onPress={handleContinueReading}>
               <Text style={styles.continueLabel}>Continue reading</Text>
               <ArrowRight size={17} color="#173404" strokeWidth={2.5} />
             </Pressable>
@@ -104,7 +105,7 @@ export default function StudyNotesTopicScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 130 },
   progressCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18 },
@@ -114,12 +115,10 @@ const styles = StyleSheet.create({
   ringPct: { position: 'absolute', fontSize: 11, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   sectionList: { gap: 10, marginBottom: 16 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 15 },
-  sectionNum: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.6)' },
-  sectionNumDone: { backgroundColor: GlassColors.forest2 },
-  sectionNumLabel: { fontSize: 12, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  sectionNumLabelPending: { color: GlassColors.inkSoft, opacity: 0.4 },
-  sectionName: { fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
-  sectionNamePending: { color: GlassColors.inkSoft, opacity: 0.4 },
-  continueBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, borderRadius: 16, backgroundColor: GlassColors.lime },
+  sectionNum: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  sectionNumDone: { backgroundColor: '#6E9A2C' },
+  sectionNumLabel: { fontSize: 12, fontFamily: 'Manrope_800ExtraBold' },
+  sectionName: { fontSize: 14, fontFamily: 'Manrope_700Bold' },
+  continueBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, borderRadius: 16 },
   continueLabel: { fontSize: 14, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
 });

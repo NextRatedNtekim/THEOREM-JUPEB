@@ -103,7 +103,7 @@ export default function SubjectCombinationScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: GlassColors.offWhite },
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
-  backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   topbarTitle: { fontSize: 16, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
   helper: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, paddingHorizontal: 20, marginBottom: 8 },
   list: { paddingHorizontal: 20, gap: 10, paddingBottom: 100 },

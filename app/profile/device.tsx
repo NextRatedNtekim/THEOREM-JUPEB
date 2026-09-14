@@ -6,7 +6,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
-import { GlassColors } from '../../constants/glass-colors';
+import { type GlassColorSet } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { usePremium } from '../../store/PremiumContext';
 
 /**
@@ -18,6 +19,7 @@ import { usePremium } from '../../store/PremiumContext';
  * that don't exist without a server.
  */
 export default function DeviceManagementScreen() {
+  const { colors } = useTheme();
   const { isPremium } = usePremium();
 
   const deviceName = Device.deviceName ?? Device.modelName ?? 'Unknown device';
@@ -39,7 +41,7 @@ export default function DeviceManagementScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <GlassTopBar title="Device management" />
 
@@ -56,61 +58,63 @@ export default function DeviceManagementScreen() {
           </View>
         </GlassSurface>
 
-        <View style={styles.detailCard}>
-          <DetailRow label="Premium binding" value={isPremium ? 'Bound to this device' : 'No active binding'} />
-          <DetailRow label="Device ID" value="MOCK-DEVICE-ID (backend assigns this)" last />
-        </View>
+        <GlassSurface borderRadius={18} style={{ marginBottom: 14 }}>
+          <View style={styles.detailCard}>
+            <DetailRow label="Premium binding" value={isPremium ? 'Bound to this device' : 'No active binding'} colors={colors} />
+            <DetailRow label="Device ID" value="MOCK-DEVICE-ID (backend assigns this)" last colors={colors} />
+          </View>
+        </GlassSurface>
 
-        <Text style={styles.note}>
+        <Text style={[styles.note, { color: colors.inkSoft }]}>
           Per PRD section 13, Premium is bound to one device at a time. Moving to a new device normally requires purchasing a new
           subscription — support can review genuine lost-device cases.
         </Text>
 
         <View style={{ gap: 8, marginTop: 20 }}>
-          <ActionRow icon={RefreshCw} label="Request device change" onPress={handleRequestChange} />
-          <ActionRow icon={ShieldAlert} label="Report lost or stolen device" danger onPress={handleReportLost} />
+          <ActionRow icon={RefreshCw} label="Request device change" onPress={handleRequestChange} colors={colors} />
+          <ActionRow icon={ShieldAlert} label="Report lost or stolen device" danger onPress={handleReportLost} colors={colors} />
         </View>
       </ScrollView>
     </View>
   );
 }
 
-function DetailRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
+function DetailRow({ label, value, last, colors }: { label: string; value: string; last?: boolean; colors: GlassColorSet }) {
   return (
     <View style={[styles.detailRow, !last && styles.detailRowBorder]}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
+      <Text style={[styles.detailLabel, { color: colors.inkSoft }]}>{label}</Text>
+      <Text style={[styles.detailValue, { color: colors.ink }]}>{value}</Text>
     </View>
   );
 }
 
-function ActionRow({ icon: Icon, label, onPress, danger }: { icon: any; label: string; onPress: () => void; danger?: boolean }) {
+function ActionRow({ icon: Icon, label, onPress, danger, colors }: { icon: any; label: string; onPress: () => void; danger?: boolean; colors: GlassColorSet }) {
   return (
     <GlassSurface borderRadius={16}>
       <Pressable style={styles.actionRow} onPress={onPress}>
         <View style={[styles.actionIcon, danger && { backgroundColor: 'rgba(226,75,74,0.18)' }]}>
-          <Icon size={16} color={danger ? '#E24B4A' : GlassColors.forest1} strokeWidth={2} />
+          <Icon size={16} color={danger ? '#E24B4A' : colors.forest1} strokeWidth={2} />
         </View>
-        <Text style={[styles.actionLabel, danger && { color: '#E24B4A' }]}>{label}</Text>
+        <Text style={[styles.actionLabel, { color: colors.ink }, danger && { color: '#E24B4A' }]}>{label}</Text>
       </Pressable>
     </GlassSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
   deviceCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
   deviceIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   deviceName: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: '#0e1b03' },
   deviceMeta: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#173404', opacity: 0.7, marginTop: 1 },
-  detailCard: { backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 18, padding: 16, marginBottom: 14 },
+  detailCard: { padding: 16 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
   detailRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(43,46,35,0.08)' },
-  detailLabel: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.7 },
-  detailValue: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink, flexShrink: 1, textAlign: 'right', marginLeft: 12 },
-  note: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.55, lineHeight: 17 },
+  detailLabel: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.7 },
+  detailValue: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold', flexShrink: 1, textAlign: 'right', marginLeft: 12 },
+  note: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.55, lineHeight: 17 },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   actionIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(159,203,46,0.28)', alignItems: 'center', justifyContent: 'center' },
-  actionLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
+  actionLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold' },
 });

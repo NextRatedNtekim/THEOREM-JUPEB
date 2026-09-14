@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Switch, Alert, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ScreenCapture from 'expo-screen-capture';
-import { ShieldCheck, Download, FileText, ScrollText, Trash2, Chrome, Mail } from 'lucide-react-native';
+import { ShieldCheck, Download, FileText, ScrollText, Trash2, Globe, Mail } from 'lucide-react-native';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { useAuth } from '../../store/AuthContext';
 import { usePremium } from '../../store/PremiumContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
@@ -29,6 +29,7 @@ import { useCbtHistory } from '../../store/CbtHistoryContext';
  */
 export default function PrivacySecurityScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const { method, email, signOut } = useAuth();
   const { resetPremium } = usePremium();
   const { reset: resetProfile } = useStudentProfile();
@@ -67,10 +68,10 @@ export default function PrivacySecurityScreen() {
   };
 
   const signInLabel = method === 'google' ? 'Signed in with Google' : method === 'email' ? `Signed in via email (${email})` : 'Not signed in';
-  const SignInIcon = method === 'google' ? Chrome : Mail;
+  const SignInIcon = method === 'google' ? Globe : Mail;
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <GlassTopBar title="Privacy & security" />
 
@@ -78,31 +79,31 @@ export default function PrivacySecurityScreen() {
         <GlassSurface borderRadius={16} style={{ marginBottom: 20 }}>
           <View style={styles.row}>
             <View style={styles.rowIcon}>
-              <SignInIcon size={16} color={GlassColors.forest1} strokeWidth={2} />
+              <SignInIcon size={16} color={colors.forest1} strokeWidth={2} />
             </View>
-            <Text style={styles.rowLabel}>{signInLabel}</Text>
+            <Text style={[styles.rowLabel, { color: colors.ink }]}>{signInLabel}</Text>
           </View>
         </GlassSurface>
 
-        <Text style={styles.sectionLabel}>SECURITY</Text>
+        <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>SECURITY</Text>
         <GlassSurface borderRadius={16} style={{ marginBottom: 20 }}>
           <View style={styles.row}>
             <View style={styles.rowIcon}>
-              <ShieldCheck size={16} color={GlassColors.forest1} strokeWidth={2} />
+              <ShieldCheck size={16} color={colors.forest1} strokeWidth={2} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>Block screenshots on premium content</Text>
-              <Text style={styles.rowSub}>Prevents screenshots/screen recording (PRD section 24)</Text>
+              <Text style={[styles.rowLabel, { color: colors.ink }]}>Block screenshots on premium content</Text>
+              <Text style={[styles.rowSub, { color: colors.inkSoft }]}>Prevents screenshots/screen recording (PRD section 24)</Text>
             </View>
-            <Switch value={blockScreenshots} onValueChange={toggleScreenshotBlock} trackColor={{ false: '#D5D5D5', true: GlassColors.lime }} thumbColor="#fff" />
+            <Switch value={blockScreenshots} onValueChange={toggleScreenshotBlock} trackColor={{ false: '#D5D5D5', true: colors.lime }} thumbColor="#fff" />
           </View>
         </GlassSurface>
 
-        <Text style={styles.sectionLabel}>YOUR DATA</Text>
+        <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>YOUR DATA</Text>
         <View style={{ gap: 8, marginBottom: 20 }}>
-          <ActionRow icon={Download} label="Download my data" onPress={() => Alert.alert('Coming soon', 'Data export requires a backend — not available yet.')} />
-          <ActionRow icon={FileText} label="Privacy policy" onPress={() => Linking.openURL('https://theoremacademia.example/TODO-privacy-policy')} />
-          <ActionRow icon={ScrollText} label="Terms of service" onPress={() => Linking.openURL('https://theoremacademia.example/TODO-terms')} />
+          <ActionRow icon={Download} label="Download my data" onPress={() => Alert.alert('Coming soon', 'Data export requires a backend — not available yet.')} colors={colors} />
+          <ActionRow icon={FileText} label="Privacy policy" onPress={() => Linking.openURL('https://theoremacademia.example/TODO-privacy-policy')} colors={colors} />
+          <ActionRow icon={ScrollText} label="Terms of service" onPress={() => Linking.openURL('https://theoremacademia.example/TODO-terms')} colors={colors} />
         </View>
 
         <Pressable style={styles.deleteRow} onPress={handleDeleteAccount}>
@@ -114,27 +115,27 @@ export default function PrivacySecurityScreen() {
   );
 }
 
-function ActionRow({ icon: Icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
+function ActionRow({ icon: Icon, label, onPress, colors }: { icon: any; label: string; onPress: () => void; colors: any }) {
   return (
     <GlassSurface borderRadius={16}>
       <Pressable style={styles.row} onPress={onPress}>
         <View style={styles.rowIcon}>
-          <Icon size={16} color={GlassColors.forest1} strokeWidth={2} />
+          <Icon size={16} color={colors.forest1} strokeWidth={2} />
         </View>
-        <Text style={styles.rowLabel}>{label}</Text>
+        <Text style={[styles.rowLabel, { color: colors.ink }]}>{label}</Text>
       </Pressable>
     </GlassSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   rowIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(159,203,46,0.28)', alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { flex: 1, fontSize: 13, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
-  rowSub: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginTop: 2 },
-  sectionLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.4 },
+  rowLabel: { flex: 1, fontSize: 13, fontFamily: 'Manrope_700Bold' },
+  rowSub: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, marginTop: 2 },
+  sectionLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', opacity: 0.6, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.4 },
   deleteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   deleteLabel: { fontSize: 13.5, fontFamily: 'Manrope_700Bold', color: '#E24B4A' },
 });

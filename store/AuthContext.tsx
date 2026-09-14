@@ -311,7 +311,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       // Must match a Redirect URL registered in Supabase Dashboard →
-      // Authentication → URL Configuration (see chat for setup steps).
+      // Authentication → URL Configuration (see chat for setup steps),
+      // AND match the route registered at app/auth-callback.tsx.
       const redirectTo = Linking.createURL('auth-callback');
 
       const { data, error: oauthError } = await withTimeout(
@@ -327,6 +328,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+
+      // CHANGED: on Android, the redirect can arrive as a plain deep
+      // link that app/auth-callback.tsx catches and exchanges instead
+      // of this promise ever resolving with the URL (see that file's
+      // comment for the full explanation). Whichever path wins the
+      // race, check for a real session before deciding this failed or
+      // was cancelled — otherwise a successful Android sign-in that
+      // the *other* path already completed would incorrectly report
+      // "cancelled" or an error back to the caller here.
+      const { data: existingSession } = await supabase.auth.getSession();
+      if (existingSession.session) {
+        return { error: null };
+      }
+
       if (result.type === 'cancel' || result.type === 'dismiss') {
         // User backed out of the Google screen — not a real error,
         // nothing to show.
@@ -347,6 +362,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const { error: exchangeError } = await withTimeout(supabase.auth.exchangeCodeForSession(code));
       if (exchangeError) {
+        // The code may already have been consumed by auth-callback.tsx
+        // winning the race (a PKCE code is single-use) — re-check for
+        // a session before treating this as a genuine failure.
+        const { data: recheck } = await supabase.auth.getSession();
+        if (recheck.session) {
+          return { error: null };
+        }
         const message = friendlyAuthError(exchangeError.message);
         setError(message);
         return { error: message, code: 'auth' as const };

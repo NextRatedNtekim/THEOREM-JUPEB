@@ -5,13 +5,17 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
+import { useStudentProfile } from '../../store/StudentProfileContext';
 import { MOCK_UNIVERSITIES } from '../../data/mockUniversities';
 
 /**
- * Real values wired: X, YouTube, WhatsApp channel, Telegram.
+ * Real values wired: X, YouTube, WhatsApp channel, Telegram, and the
+ * user's own university (was previously always defaulting to
+ * MOCK_UNIVERSITIES[0] regardless of who was signed in — fixed).
  * Still PLACEHOLDER: Instagram handle, TikTok handle, WhatsApp GROUP
- * invite link (only got a "channel" link), university list.
+ * invite link (only got a "channel" link), the switcher's university
+ * list (still the same 4-entry mock list pending a real list).
  *
  * lucide-react-native v1 removed brand/logo icons — generic stand-ins:
  * Camera (Instagram), PlayCircle (YouTube), AtSign (X), Send (Telegram),
@@ -26,11 +30,14 @@ const SOCIAL_LINKS = [
 ];
 
 export default function CommunityScreen() {
-  const [university, setUniversity] = useState(MOCK_UNIVERSITIES[0]);
+  const { colors, scheme } = useTheme();
+  const { university: realUniversity } = useStudentProfile();
+  const [university, setUniversity] = useState(realUniversity ?? MOCK_UNIVERSITIES[0]);
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const modalBg = scheme === 'dark' ? '#1F231A' : '#fff';
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <GlassTopBar title="Community" />
 
@@ -50,17 +57,17 @@ export default function CommunityScreen() {
           </View>
         </GlassSurface>
 
-        <Text style={styles.sectionLabel}>JOIN OUR COMMUNITY</Text>
+        <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>JOIN OUR COMMUNITY</Text>
         <GlassSurface borderRadius={18} style={{ marginBottom: 10 }}>
           <View style={styles.joinRow}>
             <View style={[styles.joinIcon, { backgroundColor: 'rgba(110,154,44,0.28)' }]}>
               <MessageCircle size={19} color="#173404" strokeWidth={2} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.joinTitle}>Official WhatsApp group</Text>
-              <Text style={styles.joinSub}>Connect with students in your university</Text>
+              <Text style={[styles.joinTitle, { color: colors.ink }]}>Official WhatsApp group</Text>
+              <Text style={[styles.joinSub, { color: colors.inkSoft }]}>Connect with students in your university</Text>
             </View>
-            <Pressable style={styles.joinBtn} onPress={() => Linking.openURL('https://chat.whatsapp.com/TODO_GROUP_INVITE')}>
+            <Pressable style={[styles.joinBtn, { backgroundColor: colors.lime }]} onPress={() => Linking.openURL('https://chat.whatsapp.com/TODO_GROUP_INVITE')}>
               <Text style={styles.joinBtnLabel}>Join</Text>
             </Pressable>
           </View>
@@ -71,28 +78,26 @@ export default function CommunityScreen() {
               <MessageCircle size={19} color="#173404" strokeWidth={2} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.joinTitle}>Official WhatsApp channel</Text>
-              <Text style={styles.joinSub}>Get official updates and announcements</Text>
+              <Text style={[styles.joinTitle, { color: colors.ink }]}>Official WhatsApp channel</Text>
+              <Text style={[styles.joinSub, { color: colors.inkSoft }]}>Get official updates and announcements</Text>
             </View>
-            <Pressable style={styles.followBtn} onPress={() => Linking.openURL('https://whatsapp.com/channel/0029VbCtoHc1HspqMuBxcT1t')}>
-              <Text style={styles.followBtnLabel}>Follow</Text>
+            <Pressable style={[styles.followBtn, { backgroundColor: colors.glassFillStrong }]} onPress={() => Linking.openURL('https://whatsapp.com/channel/0029VbCtoHc1HspqMuBxcT1t')}>
+              <Text style={[styles.followBtnLabel, { color: colors.ink }]}>Follow</Text>
             </Pressable>
           </View>
         </GlassSurface>
 
-        <Text style={styles.sectionLabel}>FOLLOW US ONLINE</Text>
+        <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>FOLLOW US ONLINE</Text>
         <View style={{ gap: 10 }}>
           {SOCIAL_LINKS.map((link) => {
             const Icon = link.icon;
             return (
               <GlassSurface key={link.key} borderRadius={18}>
                 <Pressable style={styles.socialRow} onPress={() => Linking.openURL(link.url)}>
-                  <View style={styles.socialIcon}>
-                    <Icon size={17} color={GlassColors.ink} strokeWidth={2} />
-                  </View>
-                  <Text style={styles.socialLabel}>{link.label}</Text>
-                  <Text style={styles.socialHandle}>{link.handle}</Text>
-                  <ChevronRight size={15} color={GlassColors.inkSoft} strokeWidth={2} opacity={0.4} />
+                  <Icon size={19} color={colors.ink} strokeWidth={2} />
+                  <Text style={[styles.socialLabel, { color: colors.ink }]}>{link.label}</Text>
+                  <Text style={[styles.socialHandle, { color: colors.inkSoft }]}>{link.handle}</Text>
+                  <ChevronRight size={15} color={colors.inkSoft} strokeWidth={2} opacity={0.4} />
                 </Pressable>
               </GlassSurface>
             );
@@ -104,12 +109,12 @@ export default function CommunityScreen() {
 
       <Modal visible={switcherOpen} transparent animationType="fade" onRequestClose={() => setSwitcherOpen(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setSwitcherOpen(false)}>
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Choose university</Text>
+          <View style={[styles.modalSheet, { backgroundColor: modalBg }]}>
+            <Text style={[styles.modalTitle, { color: colors.ink }]}>Choose university</Text>
             {MOCK_UNIVERSITIES.map((u) => (
               <Pressable key={u} style={styles.modalRow} onPress={() => { setUniversity(u); setSwitcherOpen(false); }}>
-                <Text style={styles.modalRowLabel}>{u}</Text>
-                {u === university && <Check size={16} color={GlassColors.forest1} strokeWidth={2.5} />}
+                <Text style={[styles.modalRowLabel, { color: colors.ink }]}>{u}</Text>
+                {u === university && <Check size={16} color={colors.forest1} strokeWidth={2.5} />}
               </Pressable>
             ))}
           </View>
@@ -120,7 +125,7 @@ export default function CommunityScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 130 },
   uniRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   uniIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
@@ -128,22 +133,21 @@ const styles = StyleSheet.create({
   uniName: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: '#0e1b03', marginTop: 1 },
   changeBtn: { backgroundColor: 'rgba(255,255,255,0.5)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
   changeBtnLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: '#173404' },
-  sectionLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6, marginBottom: 10, marginHorizontal: 4, textTransform: 'uppercase', letterSpacing: 0.4 },
+  sectionLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', opacity: 0.6, marginBottom: 10, marginHorizontal: 4, textTransform: 'uppercase', letterSpacing: 0.4 },
   joinRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   joinIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  joinTitle: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  joinSub: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, marginTop: 1 },
-  joinBtn: { backgroundColor: GlassColors.lime, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 12 },
+  joinTitle: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold' },
+  joinSub: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, marginTop: 1 },
+  joinBtn: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 12 },
   joinBtnLabel: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
-  followBtn: { backgroundColor: 'rgba(255,255,255,0.7)', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12 },
-  followBtnLabel: { fontSize: 12.5, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
+  followBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12 },
+  followBtnLabel: { fontSize: 12.5, fontFamily: 'Manrope_700Bold' },
   socialRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  socialIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-  socialLabel: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  socialHandle: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, textAlign: 'right', marginRight: 8 },
+  socialLabel: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold' },
+  socialHandle: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, textAlign: 'right', marginRight: 8 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(18,20,15,0.4)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 40 },
-  modalTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink, marginBottom: 12 },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 40 },
+  modalTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', marginBottom: 12 },
   modalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14 },
-  modalRowLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
+  modalRowLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold' },
 });

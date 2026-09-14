@@ -6,13 +6,14 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { getSubjects, getQuestionsPerTopic } from '../../services/content';
 import { useStudentProfile } from '../../store/StudentProfileContext';
 import type { Subject } from '../../data/mockSubjects';
 
 export default function PracticeQuestionsPickerScreen() {
   const router = useRouter();
+  const { colors, scheme } = useTheme();
   const { subjectIds: chosenSubjectIds } = useStudentProfile();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,13 +42,13 @@ export default function PracticeQuestionsPickerScreen() {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <GlassTopBar title="Practice questions" rightIcon={SlidersHorizontal} onRightPress={() => {}} />
 
       {loading || !subject ? (
         <View style={styles.loadingBox}>
-          <ActivityIndicator color={GlassColors.forest1} />
+          <ActivityIndicator color={colors.forest1} />
         </View>
       ) : (
         <>
@@ -62,15 +63,15 @@ export default function PracticeQuestionsPickerScreen() {
               </Pressable>
             </GlassSurface>
 
-            <Text style={styles.fieldLabel}>Select topic</Text>
+            <Text style={[styles.fieldLabel, { color: colors.inkSoft }]}>Select topic</Text>
             <View style={styles.topicList}>
               {subject.topics.map((topic) => {
                 const selected = topic.id === selectedTopicId;
                 return (
                   <GlassSurface key={topic.id} borderRadius={18} gradientColors={selected ? ['rgba(159,203,46,0.55)', 'rgba(200,242,74,0.35)'] : undefined}>
                     <Pressable style={styles.topicRow} onPress={() => setSelectedTopicId(topic.id)}>
-                      <Text style={[styles.topicLabel, selected && styles.topicLabelSelected]}>{topic.name}</Text>
-                      <ChevronRight size={16} color={selected ? '#173404' : GlassColors.inkSoft} strokeWidth={2} opacity={selected ? 1 : 0.4} />
+                      <Text style={[styles.topicLabel, { color: colors.ink }, selected && styles.topicLabelSelected]}>{topic.name}</Text>
+                      <ChevronRight size={16} color={selected ? '#173404' : colors.inkSoft} strokeWidth={2} opacity={selected ? 1 : 0.4} />
                     </Pressable>
                   </GlassSurface>
                 );
@@ -82,12 +83,12 @@ export default function PracticeQuestionsPickerScreen() {
                 <View style={styles.infoIcon}>
                   <Info size={17} color="#173404" strokeWidth={2} />
                 </View>
-                <Text style={styles.infoText}>Each topic contains {questionsPerTopic} carefully selected practice questions.</Text>
+                <Text style={[styles.infoText, { color: colors.inkSoft }]}>Each topic contains {questionsPerTopic} carefully selected practice questions.</Text>
               </View>
             </GlassSurface>
           </ScrollView>
 
-          <Pressable style={styles.ctaBtn} disabled={!selectedTopic} onPress={() => selectedTopic && router.push(`/practice-questions/${selectedTopic.id}`)}>
+          <Pressable style={[styles.ctaBtn, { backgroundColor: colors.lime }]} disabled={!selectedTopic} onPress={() => selectedTopic && router.push(`/practice-questions/${selectedTopic.id}`)}>
             <Text style={styles.ctaLabel}>View practice questions</Text>
           </Pressable>
         </>
@@ -97,12 +98,12 @@ export default function PracticeQuestionsPickerScreen() {
 
       <Modal visible={switcherOpen} transparent animationType="fade" onRequestClose={() => setSwitcherOpen(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setSwitcherOpen(false)}>
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Choose subject</Text>
+          <View style={[styles.modalSheet, { backgroundColor: scheme === 'dark' ? '#1F231A' : '#fff' }]}>
+            <Text style={[styles.modalTitle, { color: colors.ink }]}>Choose subject</Text>
             {subjects.map((s) => (
               <Pressable key={s.id} style={styles.modalRow} onPress={() => handlePickSubject(s.id)}>
-                <Text style={styles.modalRowLabel}>{s.name}</Text>
-                {s.id === subjectId && <Check size={16} color={GlassColors.forest1} strokeWidth={2.5} />}
+                <Text style={[styles.modalRowLabel, { color: colors.ink }]}>{s.name}</Text>
+                {s.id === subjectId && <Check size={16} color={colors.forest1} strokeWidth={2.5} />}
               </Pressable>
             ))}
           </View>
@@ -113,25 +114,25 @@ export default function PracticeQuestionsPickerScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 120 },
   subjectPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 },
   subjectPillLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   subjectPillLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
-  fieldLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6, marginHorizontal: 4, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.4 },
+  fieldLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', opacity: 0.6, marginHorizontal: 4, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.4 },
   topicList: { gap: 10, marginBottom: 18 },
   topicRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 15 },
-  topicLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
+  topicLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold' },
   topicLabelSelected: { color: '#173404' },
   infoCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   infoIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(159,203,46,0.35)', alignItems: 'center', justifyContent: 'center' },
-  infoText: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, lineHeight: 17 },
-  ctaBtn: { position: 'absolute', left: 20, right: 20, bottom: 104, padding: 16, borderRadius: 18, alignItems: 'center', backgroundColor: GlassColors.lime, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
+  infoText: { flex: 1, fontSize: 12, fontFamily: 'Manrope_600SemiBold', lineHeight: 17 },
+  ctaBtn: { position: 'absolute', left: 20, right: 20, bottom: 104, padding: 16, borderRadius: 18, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   ctaLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(18,20,15,0.4)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 40 },
-  modalTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink, marginBottom: 12 },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 40 },
+  modalTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', marginBottom: 12 },
   modalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14 },
-  modalRowLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
+  modalRowLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold' },
 });

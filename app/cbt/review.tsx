@@ -5,7 +5,7 @@ import { ChevronLeft, Check, X as XIcon } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { useCbtSession } from '../../store/CbtSessionContext';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -13,27 +13,28 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 export default function CbtReviewScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { session } = useCbtSession();
 
   if (!session) {
     return (
-      <View style={styles.root}>
+      <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
         <GlassBackground />
         <View style={styles.emptyState}>
-          <Text style={styles.emptyText}>No session to review.</Text>
+          <Text style={[styles.emptyText, { color: colors.inkSoft }]}>No session to review.</Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <View style={[styles.topbar, { paddingTop: insets.top + 14 }]}>
         <Pressable style={styles.backBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/cbt'))}>
-          <ChevronLeft size={18} color={GlassColors.ink} strokeWidth={2} />
+          <ChevronLeft size={18} color={colors.ink} strokeWidth={2} />
         </Pressable>
-        <Text style={styles.topbarTitle}>Review answers</Text>
+        <Text style={[styles.topbarTitle, { color: colors.ink }]}>Review answers</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -48,21 +49,29 @@ export default function CbtReviewScreen() {
             <GlassSurface borderRadius={18} style={{ marginBottom: 12 }}>
               <View style={styles.qBlock}>
                 <View style={styles.qHeader}>
-                  <Text style={styles.qNum}>Q{index + 1}</Text>
+                  <Text style={[styles.qNum, { color: colors.inkSoft }]}>Q{index + 1}</Text>
                   <View style={[styles.resultBadge, correct ? styles.resultBadgeCorrect : styles.resultBadgeWrong]}>
                     {correct ? <Check size={12} color="#fff" strokeWidth={3} /> : <XIcon size={12} color="#fff" strokeWidth={3} />}
                     <Text style={styles.resultBadgeLabel}>{userAnswer === null ? 'Skipped' : correct ? 'Correct' : 'Incorrect'}</Text>
                   </View>
                 </View>
-                <Text style={styles.qText}>{question.text}</Text>
+                <Text style={[styles.qText, { color: colors.ink }]}>{question.text}</Text>
                 <View style={{ gap: 8, marginTop: 12 }}>
                   {question.options.map((option, optIndex) => {
                     const isCorrectOption = optIndex === question.correctIndex;
                     const isUserChoice = optIndex === userAnswer;
                     return (
-                      <View key={optIndex} style={[styles.optionRow, isCorrectOption && styles.optionRowCorrect, isUserChoice && !isCorrectOption && styles.optionRowWrong]}>
-                        <Text style={styles.optionLetter}>{OPTION_LETTERS[optIndex]}</Text>
-                        <Text style={styles.optionText}>{option}</Text>
+                      <View
+                        key={optIndex}
+                        style={[
+                          styles.optionRow,
+                          { backgroundColor: colors.glassFill },
+                          isCorrectOption && styles.optionRowCorrect,
+                          isUserChoice && !isCorrectOption && styles.optionRowWrong,
+                        ]}
+                      >
+                        <Text style={[styles.optionLetter, { color: colors.ink }]}>{OPTION_LETTERS[optIndex]}</Text>
+                        <Text style={[styles.optionText, { color: colors.ink }]}>{option}</Text>
                       </View>
                     );
                   })}
@@ -77,24 +86,24 @@ export default function CbtReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft },
+  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold' },
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
-  backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-  topbarTitle: { fontSize: 16, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
+  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  topbarTitle: { fontSize: 16, fontFamily: 'Manrope_800ExtraBold' },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 },
   qBlock: { padding: 16 },
   qHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  qNum: { fontSize: 12, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.inkSoft, opacity: 0.6 },
+  qNum: { fontSize: 12, fontFamily: 'Manrope_800ExtraBold', opacity: 0.6 },
   resultBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
-  resultBadgeCorrect: { backgroundColor: GlassColors.forest2 },
+  resultBadgeCorrect: { backgroundColor: '#6E9A2C' },
   resultBadgeWrong: { backgroundColor: '#E24B4A' },
   resultBadgeLabel: { fontSize: 10.5, fontFamily: 'Manrope_700Bold', color: '#fff' },
-  qText: { fontSize: 14.5, fontFamily: 'Manrope_700Bold', color: GlassColors.ink, lineHeight: 20 },
-  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 12, padding: 12 },
+  qText: { fontSize: 14.5, fontFamily: 'Manrope_700Bold', lineHeight: 20 },
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, padding: 12 },
   optionRowCorrect: { backgroundColor: 'rgba(110,154,44,0.3)' },
   optionRowWrong: { backgroundColor: 'rgba(226,75,74,0.18)' },
-  optionLetter: { fontSize: 12, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink, width: 18 },
-  optionText: { flex: 1, fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.ink },
+  optionLetter: { fontSize: 12, fontFamily: 'Manrope_800ExtraBold', width: 18 },
+  optionText: { flex: 1, fontSize: 13, fontFamily: 'Manrope_600SemiBold' },
 });

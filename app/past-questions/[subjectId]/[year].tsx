@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, Check, X as XIcon, Lightbulb } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../../components/ui/GlassBackground';
-import { GlassColors } from '../../../constants/glass-colors';
+import { useTheme } from '../../../store/ThemeContext';
 import { getPastQuestions, getSubject } from '../../../services/content';
 import type { PastQuestion } from '../../../data/mockPastQuestions';
 
@@ -22,6 +22,7 @@ export default function PastQuestionsRevealScreen() {
   const { subjectId, year } = useLocalSearchParams<{ subjectId: string; year: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const [subjectName, setSubjectName] = useState('');
   const [questions, setQuestions] = useState<PastQuestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,10 +58,10 @@ export default function PastQuestionsRevealScreen() {
 
   if (loading) {
     return (
-      <View style={styles.root}>
+      <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
         <GlassBackground />
         <View style={styles.loadingBox}>
-          <ActivityIndicator color={GlassColors.forest1} />
+          <ActivityIndicator color={colors.forest1} />
         </View>
       </View>
     );
@@ -68,17 +69,17 @@ export default function PastQuestionsRevealScreen() {
 
   if (questions.length === 0) {
     return (
-      <View style={styles.root}>
+      <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
         <GlassBackground />
         <View style={[styles.topbar, { paddingTop: insets.top + 14 }]}>
           <Pressable style={styles.backBtn} onPress={() => router.back()}>
-            <ChevronLeft size={18} color={GlassColors.ink} strokeWidth={2} />
+            <ChevronLeft size={18} color={colors.ink} strokeWidth={2} />
           </Pressable>
-          <Text style={styles.topbarTitle}>{subjectName} {year}</Text>
+          <Text style={[styles.topbarTitle, { color: colors.ink }]}>{subjectName} {year}</Text>
           <View style={{ width: 40 }} />
         </View>
         <View style={styles.loadingBox}>
-          <Text style={styles.emptyText}>No questions available for this year yet.</Text>
+          <Text style={[styles.emptyText, { color: colors.inkSoft }]}>No questions available for this year yet.</Text>
         </View>
       </View>
     );
@@ -87,42 +88,51 @@ export default function PastQuestionsRevealScreen() {
   const isCorrect = selected === question.correctIndex;
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <View style={[styles.topbar, { paddingTop: insets.top + 14 }]}>
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
-          <ChevronLeft size={18} color={GlassColors.ink} strokeWidth={2} />
+          <ChevronLeft size={18} color={colors.ink} strokeWidth={2} />
         </Pressable>
-        <Text style={styles.topbarTitle}>{subjectName} {year}</Text>
+        <Text style={[styles.topbarTitle, { color: colors.ink }]}>{subjectName} {year}</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      <Text style={styles.progressLabel}>Question {index + 1} of {questions.length}</Text>
+      <Text style={[styles.progressLabel, { color: colors.inkSoft }]}>Question {index + 1} of {questions.length}</Text>
       <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${((index + 1) / questions.length) * 100}%` }]} />
+        <View style={[styles.progressFill, { width: `${((index + 1) / questions.length) * 100}%`, backgroundColor: colors.lime }]} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.questionCard}>
-          <Text style={styles.questionText}>{question.text}</Text>
+        <View style={[styles.questionCard, { backgroundColor: colors.glassFillStrong }]}>
+          <Text style={[styles.questionText, { color: colors.ink }]}>{question.text}</Text>
         </View>
 
         <View style={styles.optionsList}>
           {question.options.map((option, optIndex) => {
             const isSelected = selected === optIndex;
             const isCorrectOption = optIndex === question.correctIndex;
-            let style = styles.optionRow;
-            if (answered && isCorrectOption) style = { ...styles.optionRow, ...styles.optionRowCorrect };
-            else if (answered && isSelected && !isCorrectOption) style = { ...styles.optionRow, ...styles.optionRowWrong };
+            const revealCorrect = answered && isCorrectOption;
+            const revealWrong = answered && isSelected && !isCorrectOption;
 
             return (
-              <Pressable key={optIndex} style={style} onPress={() => handleSelect(optIndex)} disabled={answered}>
-                <View style={styles.optionLetter}>
-                  <Text style={styles.optionLetterLabel}>{OPTION_LETTERS[optIndex]}</Text>
+              <Pressable
+                key={optIndex}
+                style={[
+                  styles.optionRow,
+                  { backgroundColor: colors.glassFill },
+                  revealCorrect && styles.optionRowCorrect,
+                  revealWrong && styles.optionRowWrong,
+                ]}
+                onPress={() => handleSelect(optIndex)}
+                disabled={answered}
+              >
+                <View style={[styles.optionLetter, { backgroundColor: colors.glassFillStrong }]}>
+                  <Text style={[styles.optionLetterLabel, { color: colors.ink }]}>{OPTION_LETTERS[optIndex]}</Text>
                 </View>
-                <Text style={styles.optionText}>{option}</Text>
-                {answered && isCorrectOption && <Check size={16} color="#fff" strokeWidth={2.5} />}
-                {answered && isSelected && !isCorrectOption && <XIcon size={16} color="#fff" strokeWidth={2.5} />}
+                <Text style={[styles.optionText, { color: colors.ink }]}>{option}</Text>
+                {revealCorrect && <Check size={16} color="#fff" strokeWidth={2.5} />}
+                {revealWrong && <XIcon size={16} color="#fff" strokeWidth={2.5} />}
               </Pressable>
             );
           })}
@@ -131,12 +141,12 @@ export default function PastQuestionsRevealScreen() {
         {answered && (
           <View style={[styles.feedbackCard, isCorrect ? styles.feedbackCardCorrect : styles.feedbackCardWrong]}>
             <View style={styles.feedbackHeader}>
-              {isCorrect ? <Check size={16} color="#fff" strokeWidth={3} /> : <XIcon size={16} color="#fff" strokeWidth={3} />}
-              <Text style={styles.feedbackHeaderLabel}>{isCorrect ? 'Correct!' : 'Not quite'}</Text>
+              {isCorrect ? <Check size={16} color="#173404" strokeWidth={3} /> : <XIcon size={16} color="#a32d2d" strokeWidth={3} />}
+              <Text style={[styles.feedbackHeaderLabel, { color: colors.ink }]}>{isCorrect ? 'Correct!' : 'Not quite'}</Text>
             </View>
             <View style={styles.explanationRow}>
-              <Lightbulb size={14} color={GlassColors.inkSoft} strokeWidth={2} style={{ marginTop: 1 }} />
-              <Text style={styles.explanationText}>{question.explanation}</Text>
+              <Lightbulb size={14} color={colors.inkSoft} strokeWidth={2} style={{ marginTop: 1 }} />
+              <Text style={[styles.explanationText, { color: colors.inkSoft }]}>{question.explanation}</Text>
             </View>
           </View>
         )}
@@ -144,7 +154,7 @@ export default function PastQuestionsRevealScreen() {
 
       {answered && (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-          <Pressable style={styles.nextBtn} onPress={handleNext}>
+          <Pressable style={[styles.nextBtn, { backgroundColor: colors.lime }]} onPress={handleNext}>
             <Text style={styles.nextLabel}>{isLast ? 'Finish' : 'Next question'}</Text>
           </Pressable>
         </View>
@@ -154,33 +164,33 @@ export default function PastQuestionsRevealScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, textAlign: 'center', paddingHorizontal: 40 },
+  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', textAlign: 'center', paddingHorizontal: 40 },
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
-  backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-  topbarTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  progressLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6, paddingHorizontal: 20, marginBottom: 6 },
+  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  topbarTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold' },
+  progressLabel: { fontSize: 12, fontFamily: 'Manrope_700Bold', opacity: 0.6, paddingHorizontal: 20, marginBottom: 6 },
   progressTrack: { height: 3, backgroundColor: 'rgba(43,46,35,0.1)', marginHorizontal: 20, borderRadius: 2, overflow: 'hidden', marginBottom: 14 },
-  progressFill: { height: '100%', backgroundColor: GlassColors.lime },
+  progressFill: { height: '100%' },
   content: { paddingHorizontal: 20, paddingBottom: 120 },
-  questionCard: { backgroundColor: 'rgba(255,255,255,0.65)', borderRadius: 18, padding: 18, marginBottom: 18 },
-  questionText: { fontSize: 15.5, fontFamily: 'Manrope_700Bold', color: GlassColors.ink, lineHeight: 22 },
+  questionCard: { borderRadius: 18, padding: 18, marginBottom: 18 },
+  questionText: { fontSize: 15.5, fontFamily: 'Manrope_700Bold', lineHeight: 22 },
   optionsList: { gap: 10, marginBottom: 16 },
-  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.55)', borderRadius: 16, padding: 14 },
-  optionRowCorrect: { backgroundColor: GlassColors.forest2 },
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 14 },
+  optionRowCorrect: { backgroundColor: '#6E9A2C' },
   optionRowWrong: { backgroundColor: '#E24B4A' },
-  optionLetter: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
-  optionLetterLabel: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  optionText: { flex: 1, fontSize: 14, fontFamily: 'Manrope_600SemiBold', color: GlassColors.ink },
+  optionLetter: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  optionLetterLabel: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold' },
+  optionText: { flex: 1, fontSize: 14, fontFamily: 'Manrope_600SemiBold' },
   feedbackCard: { borderRadius: 18, padding: 16, borderWidth: 1 },
   feedbackCardCorrect: { backgroundColor: 'rgba(110,154,44,0.15)', borderColor: 'rgba(110,154,44,0.35)' },
   feedbackCardWrong: { backgroundColor: 'rgba(226,75,74,0.1)', borderColor: 'rgba(226,75,74,0.3)' },
   feedbackHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-  feedbackHeaderLabel: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
+  feedbackHeaderLabel: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold' },
   explanationRow: { flexDirection: 'row', gap: 8 },
-  explanationText: { flex: 1, fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, lineHeight: 18 },
+  explanationText: { flex: 1, fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', lineHeight: 18 },
   footer: { paddingHorizontal: 20, paddingTop: 10 },
-  nextBtn: { backgroundColor: GlassColors.lime, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
+  nextBtn: { borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   nextLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
 });

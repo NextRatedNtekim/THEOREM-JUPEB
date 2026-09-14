@@ -6,7 +6,7 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { getSubjects, getPastQuestionYears } from '../../services/content';
 import { useStudentProfile } from '../../store/StudentProfileContext';
 import type { Subject } from '../../data/mockSubjects';
@@ -22,6 +22,7 @@ import { Modal } from 'react-native';
  */
 export default function PastQuestionsYearsScreen() {
   const router = useRouter();
+  const { colors, scheme } = useTheme();
   const { subjectIds: chosenSubjectIds } = useStudentProfile();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [subjectId, setSubjectId] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export default function PastQuestionsYearsScreen() {
   const subject = subjects.find((s) => s.id === subjectId);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <GlassTopBar title="Past questions" />
 
@@ -63,17 +64,17 @@ export default function PastQuestionsYearsScreen() {
         )}
 
         {loading ? (
-          <ActivityIndicator color={GlassColors.forest1} style={{ marginTop: 30 }} />
+          <ActivityIndicator color={colors.forest1} style={{ marginTop: 30 }} />
         ) : years.length === 0 ? (
-          <Text style={styles.emptyText}>No past questions loaded yet for {subject?.name} — more years are on the way via the CMS.</Text>
+          <Text style={[styles.emptyText, { color: colors.inkSoft }]}>No past questions loaded yet for {subject?.name} — more years are on the way via the CMS.</Text>
         ) : (
           <View style={styles.yearGrid}>
             {years.map((y) => (
               <Pressable key={y.year} style={styles.yearTileWrap} onPress={() => router.push(`/past-questions/${subjectId}/${y.year}`)}>
                 <GlassSurface borderRadius={18} style={styles.yearTile}>
-                  <FileText size={20} color={GlassColors.forest1} strokeWidth={2} />
-                  <Text style={styles.yearLabel}>{y.year}</Text>
-                  <Text style={styles.yearSolved}>{y.solvedCount} questions</Text>
+                  <FileText size={20} color={colors.forest1} strokeWidth={2} />
+                  <Text style={[styles.yearLabel, { color: colors.ink }]}>{y.year}</Text>
+                  <Text style={[styles.yearSolved, { color: colors.inkSoft }]}>{y.solvedCount} questions</Text>
                 </GlassSurface>
               </Pressable>
             ))}
@@ -85,12 +86,12 @@ export default function PastQuestionsYearsScreen() {
 
       <Modal visible={switcherOpen} transparent animationType="fade" onRequestClose={() => setSwitcherOpen(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setSwitcherOpen(false)}>
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Choose subject</Text>
+          <View style={[styles.modalSheet, { backgroundColor: scheme === 'dark' ? '#1F231A' : '#fff' }]}>
+            <Text style={[styles.modalTitle, { color: colors.ink }]}>Choose subject</Text>
             {subjects.map((s) => (
               <Pressable key={s.id} style={styles.modalRow} onPress={() => { setSubjectId(s.id); setSwitcherOpen(false); }}>
-                <Text style={styles.modalRowLabel}>{s.name}</Text>
-                {s.id === subjectId && <Check size={16} color={GlassColors.forest1} strokeWidth={2.5} />}
+                <Text style={[styles.modalRowLabel, { color: colors.ink }]}>{s.name}</Text>
+                {s.id === subjectId && <Check size={16} color={colors.forest1} strokeWidth={2.5} />}
               </Pressable>
             ))}
           </View>
@@ -101,19 +102,19 @@ export default function PastQuestionsYearsScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 130 },
   subjectPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 },
   subjectPillLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
-  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, textAlign: 'center', paddingVertical: 30, lineHeight: 19 },
+  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, textAlign: 'center', paddingVertical: 30, lineHeight: 19 },
   yearGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   yearTileWrap: { width: '31%' },
   yearTile: { alignItems: 'center', paddingVertical: 18, gap: 6 },
-  yearLabel: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
-  yearSolved: { fontSize: 10, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6 },
+  yearLabel: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold' },
+  yearSolved: { fontSize: 10, fontFamily: 'Manrope_600SemiBold', opacity: 0.6 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(18,20,15,0.4)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 40 },
-  modalTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink, marginBottom: 12 },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 40 },
+  modalTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', marginBottom: 12 },
   modalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14 },
-  modalRowLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
+  modalRowLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold' },
 });

@@ -49,9 +49,7 @@ export default function UniversitySelectionScreen() {
           const isSelected = item === selected;
           return (
             <Pressable style={[styles.row, isSelected && styles.rowSelected]} onPress={() => setSelected(item)}>
-              <View style={styles.rowIcon}>
-                <Building2 size={17} color={GlassColors.forest1} strokeWidth={2} />
-              </View>
+              <Building2 size={19} color={GlassColors.forest1} strokeWidth={2} />
               <Text style={styles.rowLabel}>{item}</Text>
               {isSelected && <Check size={16} color={GlassColors.forest1} strokeWidth={2.5} />}
             </Pressable>
@@ -76,12 +74,11 @@ export default function UniversitySelectionScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: GlassColors.offWhite },
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
-  backBtn: { width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   topbarTitle: { fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: GlassColors.ink },
   list: { paddingHorizontal: 20, paddingTop: 10, gap: 10, paddingBottom: 100 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 16, padding: 15 },
   rowSelected: { backgroundColor: GlassColors.lime },
-  rowIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
   rowLabel: { flex: 1, fontSize: 14, fontFamily: 'Manrope_700Bold', color: GlassColors.ink },
   footer: { paddingHorizontal: 20, paddingTop: 10 },
   errorText: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#E5484D', marginBottom: 8, textAlign: 'center' },

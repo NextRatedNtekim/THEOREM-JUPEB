@@ -19,14 +19,8 @@
 
 export const Logo = {
   mark: require('../assets/logo/logo-mark.png'),
-  // markWhite is programmatically derived from logo-mark.png (same
-  // silhouette, pixels recolored to white, alpha preserved) — not a
-  // separate designer-provided asset. Swap in a real one if/when
-  // supplied.
+  full: require('../assets/logo/logo-full.png'),
   markWhite: require('../assets/logo/logo-mark-white.png'),
-  // full: require('../assets/logo/logo-full.png'), // still missing —
-  // only the mark (no wordmark baked in) has been provided so far.
-  // Uncomment once a real combined mark+wordmark file is dropped in.
 };
 
 export const SplashAssets = {

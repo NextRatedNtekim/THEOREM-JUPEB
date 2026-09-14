@@ -6,7 +6,7 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
-import { GlassColors } from '../../constants/glass-colors';
+import { useTheme } from '../../store/ThemeContext';
 import { getTopic, getPracticeQuestions, getQuestionsPerTopic } from '../../services/content';
 import { useBookmarks } from '../../store/BookmarksContext';
 import { useCbtSession } from '../../store/CbtSessionContext';
@@ -21,6 +21,7 @@ export default function TopicQuestionsScreen() {
   const [questions, setQuestions] = useState<PracticeQuestion[]>([]);
   const { isBookmarked, toggleBookmark } = useBookmarks();
   const { startTopicPractice } = useCbtSession();
+  const { colors } = useTheme();
   const questionsPerTopic = getQuestionsPerTopic();
 
   useEffect(() => {
@@ -35,13 +36,13 @@ export default function TopicQuestionsScreen() {
   const visibleQuestions = segment === 'favourites' ? questions.filter((q) => isBookmarked(q.id)) : questions;
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
       <GlassTopBar title={topic?.name ?? 'Topic'} rightIcon={Bookmark} onRightPress={() => {}} />
 
       {loading ? (
         <View style={styles.loadingBox}>
-          <ActivityIndicator color={GlassColors.forest1} />
+          <ActivityIndicator color={colors.forest1} />
         </View>
       ) : (
         <FlatList
@@ -65,11 +66,11 @@ export default function TopicQuestionsScreen() {
 
               <GlassSurface borderRadius={16} style={{ marginBottom: 16 }}>
                 <View style={styles.segmented}>
-                  <Pressable style={[styles.segItem, segment === 'list' && styles.segItemActive]} onPress={() => setSegment('list')}>
-                    <Text style={[styles.segLabel, segment === 'list' && styles.segLabelActive]}>Question list</Text>
+                  <Pressable style={[styles.segItem, segment === 'list' && { backgroundColor: colors.lime }]} onPress={() => setSegment('list')}>
+                    <Text style={[styles.segLabel, { color: colors.inkSoft }, segment === 'list' && styles.segLabelActive]}>Question list</Text>
                   </Pressable>
-                  <Pressable style={[styles.segItem, segment === 'favourites' && styles.segItemActive]} onPress={() => setSegment('favourites')}>
-                    <Text style={[styles.segLabel, segment === 'favourites' && styles.segLabelActive]}>Favourites</Text>
+                  <Pressable style={[styles.segItem, segment === 'favourites' && { backgroundColor: colors.lime }]} onPress={() => setSegment('favourites')}>
+                    <Text style={[styles.segLabel, { color: colors.inkSoft }, segment === 'favourites' && styles.segLabelActive]}>Favourites</Text>
                   </Pressable>
                 </View>
               </GlassSurface>
@@ -77,9 +78,9 @@ export default function TopicQuestionsScreen() {
           }
           ListEmptyComponent={
             segment === 'favourites' ? (
-              <Text style={styles.emptyText}>No favourites yet — tap the star on a question to save it.</Text>
+              <Text style={[styles.emptyText, { color: colors.inkSoft }]}>No favourites yet — tap the star on a question to save it.</Text>
             ) : (
-              <Text style={styles.emptyText}>No sample questions yet for this topic — more are on the way from the CMS.</Text>
+              <Text style={[styles.emptyText, { color: colors.inkSoft }]}>No sample questions yet for this topic — more are on the way from the CMS.</Text>
             )
           }
           renderItem={({ item, index }) => (
@@ -88,9 +89,9 @@ export default function TopicQuestionsScreen() {
                 <View style={styles.qNum}>
                   <Text style={styles.qNumLabel}>{index + 1}</Text>
                 </View>
-                <Text style={styles.qText}>{item.text}</Text>
+                <Text style={[styles.qText, { color: colors.ink }]}>{item.text}</Text>
                 <Pressable onPress={() => toggleBookmark(item.id)} hitSlop={8}>
-                  <Star size={16} color={isBookmarked(item.id) ? '#E3B23C' : GlassColors.inkSoft} fill={isBookmarked(item.id) ? '#E3B23C' : 'none'} strokeWidth={2} opacity={isBookmarked(item.id) ? 1 : 0.35} />
+                  <Star size={16} color={isBookmarked(item.id) ? '#E3B23C' : colors.inkSoft} fill={isBookmarked(item.id) ? '#E3B23C' : 'none'} strokeWidth={2} opacity={isBookmarked(item.id) ? 1 : 0.35} />
                 </Pressable>
               </View>
             </GlassSurface>
@@ -99,7 +100,7 @@ export default function TopicQuestionsScreen() {
       )}
 
       <Pressable
-        style={styles.ctaBtn}
+        style={[styles.ctaBtn, { backgroundColor: colors.lime }]}
         disabled={questions.length === 0}
         onPress={async () => {
           await startTopicPractice(topicId);
@@ -115,7 +116,7 @@ export default function TopicQuestionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: GlassColors.offWhite },
+  root: { flex: 1 },
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 130 },
   topicCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18 },
@@ -124,14 +125,14 @@ const styles = StyleSheet.create({
   tcIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   segmented: { flexDirection: 'row', padding: 4 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12 },
-  segItemActive: { backgroundColor: GlassColors.lime },
-  segLabel: { fontSize: 12.5, fontFamily: 'Manrope_700Bold', color: GlassColors.inkSoft, opacity: 0.6 },
+  
+  segLabel: { fontSize: 12.5, fontFamily: 'Manrope_700Bold', opacity: 0.6 },
   segLabelActive: { color: '#173404', opacity: 1 },
-  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', color: GlassColors.inkSoft, opacity: 0.6, textAlign: 'center', paddingVertical: 24 },
+  emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, textAlign: 'center', paddingVertical: 24 },
   qRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14 },
   qNum: { width: 24, height: 24, borderRadius: 8, backgroundColor: 'rgba(110,154,44,0.3)', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   qNumLabel: { fontSize: 11.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
-  qText: { flex: 1, fontSize: 13.5, fontFamily: 'Manrope_600SemiBold', color: GlassColors.ink, lineHeight: 19 },
-  ctaBtn: { position: 'absolute', left: 20, right: 20, bottom: 104, padding: 16, borderRadius: 18, alignItems: 'center', backgroundColor: GlassColors.lime, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
+  qText: { flex: 1, fontSize: 13.5, fontFamily: 'Manrope_600SemiBold', lineHeight: 19 },
+  ctaBtn: { position: 'absolute', left: 20, right: 20, bottom: 104, padding: 16, borderRadius: 18, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   ctaLabel: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
 });

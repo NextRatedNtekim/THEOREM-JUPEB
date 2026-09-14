@@ -39,5 +39,8 @@ export function GlassSurface({ children, style, intensity = 40, tint = 'light', 
 
 const styles = StyleSheet.create({
   shadow: { shadowColor: '#12140F', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.14, shadowRadius: 20, elevation: 6 },
-  content: {},
+  // flex: 1 is the fix — without it, a child relying on flex:1 to
+  // center itself (e.g. an icon button) has no sized box to fill and
+  // collapses to its intrinsic size in the top-left corner instead.
+  content: { flex: 1 },
 });
