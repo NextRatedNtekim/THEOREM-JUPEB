@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   greetingLabel: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.65 },
   greetingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 1 },
   greetingName: { fontSize: 21, fontFamily: 'Manrope_800ExtraBold' },
-  premiumPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10 },
+  premiumPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 5, borderRadius: 12 },
   premiumPillLabel: { fontSize: 10, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   bellBtnSurface: { width: 42, height: 42 },
   bellBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },

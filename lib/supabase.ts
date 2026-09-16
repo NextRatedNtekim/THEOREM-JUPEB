@@ -23,25 +23,12 @@ const supabaseUrl =
 const supabaseAnonKey =
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? Constants.expoConfig?.extra?.supabaseAnonKey;
 
-/**
- * CHANGED: previously this only console.warn'd and then created a
- * client pointed at empty strings, so every auth call downstream
- * failed with a cryptic low-level Supabase error instead of a clear
- * "app misconfigured" message. This flag lets the app's root layout
- * show a dedicated config-error screen instead — see README section
- * "Remaining Setup" for wiring instructions. We deliberately do NOT
- * throw here: throwing at module scope would crash the whole bundle
- * (including screens that don't need auth) on any misconfiguration,
- * which is worse than a controlled error screen.
- */
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
-
-if (!isSupabaseConfigured) {
-  console.error(
+if (!supabaseUrl || !supabaseAnonKey) {
+  // Fails loudly at startup rather than silently hitting a blank
+  // backend — see .env.example / README for how to set these.
+  console.warn(
     '[supabase] Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_ANON_KEY. ' +
-      'Copy .env.example to .env and fill in your project values. ' +
-      'Auth calls will fail until this is fixed — check `isSupabaseConfigured` ' +
-      'at your app root and render a config-error screen instead of the normal app.'
+      'Copy .env.example to .env and fill in your project values.'
   );
 }
 

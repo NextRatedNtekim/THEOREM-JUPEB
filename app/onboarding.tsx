@@ -9,6 +9,10 @@ import { OnboardingAssets } from '../constants/assets';
 import { Colors } from '../constants/colors';
 import { Typography } from '../constants/typography';
 import { Layout, Spacing } from '../constants/spacing';
+import { DEV_AUTO_SIGN_IN_EMAIL, DEV_AUTO_SIGN_IN_PASSWORD } from '../constants/devConfig';
+import { useAuth } from '../store/AuthContext';
+import { isProfileComplete } from '../lib/session';
+import { supabase } from '../lib/supabase';
 
 type Slide = { key: string; title: string; body: string; image?: any };
 
@@ -23,6 +27,9 @@ export default function OnboardingScreen() {
   const { width } = useWindowDimensions();
   const listRef = useRef<FlatList<Slide>>(null);
   const [index, setIndex] = useState(0);
+  const [bypassing, setBypassing] = useState(false);
+  const [bypassError, setBypassError] = useState<string | null>(null);
+  const { signInWithEmail } = useAuth();
   const isLast = index === SLIDES.length - 1;
 
   const goTo = (i: number) => {
@@ -30,7 +37,27 @@ export default function OnboardingScreen() {
     setIndex(i);
   };
 
-  const finish = () => router.replace('/(auth)/welcome');
+  const finish = async () => {
+    if (bypassing) return;
+    // Dev-only: if a test account is configured, sign straight in with
+    // it and skip the (auth) screens entirely — see constants/devConfig.
+    if (DEV_AUTO_SIGN_IN_EMAIL && DEV_AUTO_SIGN_IN_PASSWORD) {
+      setBypassing(true);
+      setBypassError(null);
+      const { error } = await signInWithEmail(DEV_AUTO_SIGN_IN_EMAIL, DEV_AUTO_SIGN_IN_PASSWORD);
+      if (error) {
+        setBypassError(`Dev auto-sign-in failed: ${error}`);
+        setBypassing(false);
+        return;
+      }
+      const { data } = await supabase.auth.getUser();
+      const complete = data.user ? await isProfileComplete(data.user.id) : false;
+      setBypassing(false);
+      router.replace(complete ? '/(tabs)' : '/combination/track');
+      return;
+    }
+    router.replace('/(auth)/welcome');
+  };
 
   return (
     <View style={styles.root}>
@@ -49,7 +76,9 @@ export default function OnboardingScreen() {
               {item.image ? (
                 <Image source={item.image} style={styles.illustration} resizeMode="contain" />
               ) : (
-                <GlassSurface borderRadius={24} style={styles.illustrationPlaceholder} />
+                <GlassSurface borderRadius={24} style={styles.illustrationPlaceholder}>
+                  <View />
+                </GlassSurface>
               )}
             </View>
             <Text style={styles.title}>{item.title}</Text>
@@ -59,11 +88,12 @@ export default function OnboardingScreen() {
       />
 
       <View style={styles.footer}>
+        {bypassError ? <Text style={styles.bypassError}>{bypassError}</Text> : null}
         {isLast ? (
-          <PrimaryButton label="Get Started" onPress={finish} />
+          <PrimaryButton label={bypassing ? 'Signing in…' : 'Get Started'} onPress={finish} loading={bypassing} />
         ) : (
           <View style={styles.navRow}>
-            <Pressable onPress={finish} hitSlop={8}>
+            <Pressable onPress={finish} hitSlop={8} disabled={bypassing}>
               <Text style={styles.skip}>Skip</Text>
             </Pressable>
             <ProgressDots count={SLIDES.length} activeIndex={index} />
@@ -89,4 +119,5 @@ const styles = StyleSheet.create({
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   skip: { ...Typography.body, color: Colors.textSecondary },
   next: { ...Typography.body, color: Colors.textPrimary, fontWeight: '600' },
+  bypassError: { ...Typography.bodySmall, color: Colors.error, textAlign: 'center', marginBottom: Spacing.sm },
 });

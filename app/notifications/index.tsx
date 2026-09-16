@@ -1,13 +1,14 @@
-import { useRouter } from 'expo-router';
-import { CalendarClock, CheckCheck, CloudDownload, Crown, Megaphone } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CloudDownload, Lightbulb, CalendarClock, Crown, Megaphone, CheckCheck } from 'lucide-react-native';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
-import type { MockNotification, NotificationCategory } from '../../data/mockNotifications';
-import { useNotifications } from '../../store/NotificationsContext';
 import { useTheme } from '../../store/ThemeContext';
+import { useNotifications } from '../../store/NotificationsContext';
+import type { NotificationCategory, MockNotification } from '../../data/mockNotifications';
 
 type FilterTab = 'all' | NotificationCategory;
 
@@ -43,6 +44,7 @@ export default function NotificationsScreen() {
   const { colors } = useTheme();
   const { notifications, markAsRead, markAllAsRead } = useNotifications();
   const [filter, setFilter] = useState<FilterTab>('all');
+  const [filterScrollX, setFilterScrollX] = useState(0);
 
   const filtered = filter === 'all' ? notifications : notifications.filter((n) => n.category === filter);
   const grouped: Record<string, MockNotification[]> = {};
@@ -61,32 +63,57 @@ export default function NotificationsScreen() {
       <GlassBackground />
       <GlassTopBar title="Notifications" rightIcon={CheckCheck} onRightPress={markAllAsRead} />
 
-      <FlatList
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        data={FILTERS}
-        keyExtractor={(f) => f.key}
-        style={styles.filterRow}
-        contentContainerStyle={styles.filterRowContent}
-        renderItem={({ item }) => {
-          const active = item.key === filter;
-          return (
-            <Pressable onPress={() => setFilter(item.key)}>
-              {active ? (
-                <View style={[styles.filterChipActive, { backgroundColor: colors.lime }]}>
-                  <Text style={styles.filterChipActiveLabel}>{item.label}</Text>
-                </View>
-              ) : (
-                <GlassSurface borderRadius={14}>
-                  <View style={styles.filterChip}>
-                    <Text style={[styles.filterChipLabel, { color: colors.inkSoft }]}>{item.label}</Text>
+      <View style={styles.filterRowWrap}>
+        <FlatList
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          data={FILTERS}
+          keyExtractor={(f) => f.key}
+          style={styles.filterRow}
+          contentContainerStyle={styles.filterRowContent}
+          onScroll={(e) => setFilterScrollX(e.nativeEvent.contentOffset.x)}
+          scrollEventThrottle={32}
+          renderItem={({ item }) => {
+            const active = item.key === filter;
+            return (
+              <Pressable onPress={() => setFilter(item.key)}>
+                {active ? (
+                  <View style={[styles.filterChipActive, { backgroundColor: colors.lime }]}>
+                    <Text style={styles.filterChipActiveLabel}>{item.label}</Text>
                   </View>
-                </GlassSurface>
-              )}
-            </Pressable>
-          );
-        }}
-      />
+                ) : (
+                  <GlassSurface borderRadius={14}>
+                    <View style={styles.filterChip}>
+                      <Text style={[styles.filterChipLabel, { color: colors.inkSoft }]}>{item.label}</Text>
+                    </View>
+                  </GlassSurface>
+                )}
+              </Pressable>
+            );
+          }}
+        />
+        {/* Fade hints: right edge always shows there's more to scroll to;
+            left edge only appears once you've actually scrolled away
+            from the start, matching the pattern used in Twitter/IG-style
+            category tabs. pointerEvents="none" so they never block taps
+            on the chips underneath. */}
+        {filterScrollX > 4 && (
+          <LinearGradient
+            colors={[colors.offWhite, 'transparent']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.filterFadeLeft}
+            pointerEvents="none"
+          />
+        )}
+        <LinearGradient
+          colors={['transparent', colors.offWhite]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.filterFadeRight}
+          pointerEvents="none"
+        />
+      </View>
 
       <FlatList
         data={Object.entries(grouped)}
@@ -132,8 +159,11 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  filterRow: { marginTop: 8, marginBottom: 20, flexGrow: 0 },
-  filterRowContent: { paddingHorizontal: 20, gap: 12 },
+  filterRowWrap: { marginTop: 4, marginBottom: 18, position: 'relative' },
+  filterRow: { flexGrow: 0 },
+  filterRowContent: { paddingHorizontal: 20, gap: 10 },
+  filterFadeLeft: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 28 },
+  filterFadeRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 28 },
   filterChip: { paddingHorizontal: 18, paddingVertical: 11 },
   filterChipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', opacity: 0.65 },
   filterChipActive: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 14 },

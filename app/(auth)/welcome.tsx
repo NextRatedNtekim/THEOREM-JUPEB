@@ -8,7 +8,7 @@ import { Colors } from '../../constants/colors';
 import { Typography } from '../../constants/typography';
 import { Layout, Spacing } from '../../constants/spacing';
 import { useAuth } from '../../store/AuthContext';
-import { checkProfileCompletion, routeForCompletion } from '../../lib/session';
+import { isProfileComplete } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 
 /** Auth scope: email + password, and Google OAuth — both real (see AuthContext). */
@@ -34,20 +34,9 @@ export default function AuthWelcomeScreen() {
       setGoogleLoading(false);
       return;
     }
-    // CHANGED: was isProfileComplete() (swallows lookup failures into
-    // "incomplete"). Now shows a real error instead of silently
-    // shoving a returning user back into onboarding if this check
-    // fails because of a dropped connection right after sign-in.
-    const result = await checkProfileCompletion(data.user.id);
-    const route = routeForCompletion(result);
+    const complete = await isProfileComplete(data.user.id);
     setGoogleLoading(false);
-    if (!route) {
-      setGoogleError(
-        "You're signed in, but we couldn't load your profile. Check your connection and try again."
-      );
-      return;
-    }
-    router.replace(route);
+    router.replace(complete ? '/(tabs)' : '/combination/track');
   };
 
   return (

@@ -65,7 +65,7 @@ type ProfileState = ProfileCompletionResult['status'] | null;
 export default function SplashScreen() {
   const router = useRouter();
   const { status, user } = useAuth();
-
+  
   // --- Logo reveal: the mark is cropped by an animated container
   // height (0 -> full), bottom-anchored, so it appears to grow into
   // view from the ground up rather than just fading/popping in. This
@@ -146,11 +146,11 @@ export default function SplashScreen() {
     Animated.sequence([
       Animated.parallel([
         Animated.timing(revealHeight, {
-          toValue: LOGO_SIZE,
-          duration: 680,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false, // height isn't native-driver eligible
-        }),
+toValue: LOGO_SIZE,
+duration: 680,
+easing: Easing.out(Easing.cubic),
+useNativeDriver: false, // height isn't native-driver eligible
+}),
         Animated.timing(logoLift, {
           toValue: 0,
           duration: 680,
@@ -159,21 +159,21 @@ export default function SplashScreen() {
         }),
       ]),
       Animated.timing(shineX, {
-        toValue: 1,
-        duration: 550,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
+toValue: 1,
+duration: 550,
+easing: Easing.out(Easing.cubic),
+useNativeDriver: true,
+}),
+      ]).start();
 
-    Animated.parallel([
+      Animated.parallel([
       Animated.timing(textOpacity, {
-        toValue: 1,
-        duration: 420,
+toValue: 1,
+duration: 420,
         delay: 420,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
-      }),
+easing: Easing.out(Easing.ease),
+useNativeDriver: true,
+}),
       Animated.timing(textY, {
         toValue: 0,
         duration: 420,
@@ -213,8 +213,8 @@ export default function SplashScreen() {
       const elapsed = Date.now() - mountedAt;
       const remainingForEntrance = Math.max(0, MIN_SPLASH_MS - elapsed);
       setTimeout(() => {
-        if (cancelled) return;
-        advanceTo(STEPS.ready);
+      if (cancelled) return;
+      advanceTo(STEPS.ready);
         goTo(profileState);
       }, remainingForEntrance);
     })();
@@ -222,7 +222,7 @@ export default function SplashScreen() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, user]);
 
   // Safety ceiling: never let a slow/hung network call hold the
@@ -252,8 +252,8 @@ export default function SplashScreen() {
                 bottom-anchored, so the mark reveals from the ground
                 up as it grows. */}
             <Animated.View style={[styles.revealClip, { height: revealHeight }]}>
-              <TheoremMark size={LOGO_SIZE} variant="green" />
-            </Animated.View>
+          <TheoremMark size={LOGO_SIZE} variant="green" />
+</Animated.View>
 
             {/* One-time diagonal shine, plays once the reveal finishes. */}
             <Animated.View
@@ -262,19 +262,19 @@ export default function SplashScreen() {
             />
           </View>
         </Animated.View>
-
-        <Animated.View style={{ opacity: textOpacity, transform: [{ translateY: textY }], alignItems: 'center' }}>
-          <Text style={styles.wordmark}>THEOREM</Text>
-          <Text style={styles.tagline}>...turning aspirations into reality</Text>
-        </Animated.View>
+      
+      <Animated.View style={{ opacity: textOpacity, transform: [{ translateY: textY }], alignItems: 'center' }}>
+              <Text style={styles.wordmark}>THEOREM</Text>
+              <Text style={styles.tagline}>...turning aspirations into reality</Text>
+            </Animated.View>
 
         <Animated.View style={{ opacity: textOpacity, width: '100%', alignItems: 'center', marginTop: 28 }}>
           <View style={styles.progressTrack}>
             <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
           </View>
-          <Text style={styles.progressLabel}>{stepLabel}…</Text>
-        </Animated.View>
-      </View>
+        <Text style={styles.progressLabel}>{stepLabel}…</Text>
+      </Animated.View>
+</View>
     </View>
   );
 }
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
     bottom: -6,
     width: 26,
     backgroundColor: 'rgba(255,255,255,0.5)',
-  },
+},
   wordmark: { ...Typography.h2, color: Colors.primaryDark, letterSpacing: 2 },
   tagline: { ...Typography.caption, color: Colors.textSecondary, marginTop: 4 },
   progressTrack: {
@@ -320,5 +320,5 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 10,
     fontSize: 11.5,
-  },
+},
 });

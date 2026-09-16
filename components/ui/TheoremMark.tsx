@@ -3,7 +3,7 @@ import { Image, StyleSheet, View, ViewStyle } from 'react-native';
 import { Logo } from '../../constants/assets';
 import { Colors } from '../../constants/colors';
 
-type Props = { size?: number; variant?: 'green' | 'white'; style?: ViewStyle };
+type Props = { size?: number; variant?: 'green' | 'white'; style?: any };
 
 export function TheoremMark({ size = 70, variant = 'green', style }: Props) {
   const source = variant === 'white' ? (Logo as any).markWhite : (Logo as any).mark;

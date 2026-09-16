@@ -37,16 +37,10 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
-          <Stack.Screen name="onboarding" />
-          <Stack.Screen name="(auth)" />
-          {/* NEW: registers the root-level path Expo Router needs to
-              match `theorem://auth-callback` to an actual screen
-              instead of falling through to "Unmatched Route" — see
-              app/auth-callback.tsx for why this has to live here and
-              not nested inside (auth). */}
-          <Stack.Screen name="auth-callback" />
-          <Stack.Screen name="combination" />
-          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+          <Stack.Screen name="combination" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         </Stack>
       </AppProviders>
     </SafeAreaProvider>
