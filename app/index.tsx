@@ -1,20 +1,27 @@
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
+import Svg, { Circle } from 'react-native-svg';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { GlassBackground } from '../components/ui/GlassBackground';
 import { TheoremMark } from '../components/ui/TheoremMark';
-import { Colors } from '../constants/colors';
 import { Typography } from '../constants/typography';
 import { checkProfileCompletion, type ProfileCompletionResult } from '../lib/session';
 import { useAuth } from '../store/AuthContext';
+import { DEV_SKIP_TO_TABS } from '../constants/devConfig';
 
-/**
- * DEV-ONLY SHORTCUT. Set to false to restore the real Splash ->
- * Onboarding -> Auth flow.
- */
-const DEV_SKIP_TO_TABS = true;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const LOGO_SIZE = 104;
+const IRIS_MAX = LOGO_SIZE * 1.6;
+
+/**
+ * Cinematic reveal, deep-gradient direction (confirmed) — dark
+ * background, bold iris/wipe logo reveal, real checkpoint-driven
+ * progress, cross-fade hand-off into the next screen via the 'fade'
+ * animation set on the target screens in app/_layout.tsx.
+ */
+const BG_GRADIENT = ['#050703', '#0F1A08', '#1B2E0A'] as const;
 
 /**
  * Ceiling on how long the splash is allowed to hold the app before it
@@ -27,22 +34,20 @@ const MAX_SPLASH_MS = 2500;
 
 /**
  * Floor so the brand moment isn't flashed and gone if every real step
- * resolves near-instantly (e.g. a cached, already-unauthenticated
- * cold start). Purely about giving the entrance animation room to
- * finish — it does not delay navigation once MAX_SPLASH_MS is hit.
+ * resolves near-instantly. This is a deliberate exception to "never
+ * hold a splash open artificially" — an elaborate reveal needs a
+ * minimum window to actually play, and this is it. It never delays
+ * navigation once MAX_SPLASH_MS is hit.
  */
 const MIN_SPLASH_MS = 1100;
 
+/** Brief self-fade before handing off, so the cross-fade has something
+ * fading FROM — the actual reveal of the destination screen comes from
+ * the 'fade' animation on the target Stack.Screen, not from this alone. */
+const HANDOFF_FADE_MS = 220;
+
 type Step = { target: number; label: string };
 
-/**
- * Real, named checkpoints — not a fake timer. The bar only ever moves
- * because one of these genuinely happened:
- *   mounted        -> providers/fonts are up and this screen is live
- *   session known  -> AuthContext finished restoring (or failed to)
- *   profile known  -> the profile-completeness check resolved
- *   ready          -> about to hand off to the router
- */
 const STEPS: Record<string, Step> = {
   mounted: { target: 0.18, label: 'Starting up' },
   sessionKnown: { target: 0.6, label: 'Checking your session' },
@@ -50,51 +55,34 @@ const STEPS: Record<string, Step> = {
   ready: { target: 1, label: 'Ready' },
 };
 
-/**
- * CHANGED: previously a plain `boolean | null` (true/false from
- * isProfileComplete(), or null meaning "didn't get to check"). That
- * collapsed "no profile yet" and "the lookup itself failed" into the
- * same `false`, so a returning, fully-onboarded user with a network
- * blip right at cold start got silently routed back into
- * /combination/track as if they were brand new. This now carries the
- * real tri-state result through to goTo() so that case can be told
- * apart from a genuinely incomplete profile.
- */
 type ProfileState = ProfileCompletionResult['status'] | null;
 
 export default function SplashScreen() {
   const router = useRouter();
   const { status, user } = useAuth();
-  
-  // --- Logo reveal: the mark is cropped by an animated container
-  // height (0 -> full), bottom-anchored, so it appears to grow into
-  // view from the ground up rather than just fading/popping in. This
-  // is a real clip, not a color overlay — it works correctly against
-  // the gradient + blob background behind it, unlike a solid "curtain"
-  // which would need to match a background that isn't a flat color.
-  const revealHeight = useRef(new Animated.Value(0)).current;
+
+  // Iris/wipe reveal: a circular window (overflow: hidden) grows from
+  // 0 to IRIS_MAX, clipping the logo underneath — the classic "iris"
+  // transition. A traveling glow ring (SVG) rides the edge of the
+  // window as it expands, fading out once the reveal completes.
+  const iris = useRef(new Animated.Value(0)).current;
   const logoLift = useRef(new Animated.Value(14)).current;
 
-  // A single soft diagonal light sweep across the mark right after
-  // the reveal finishes — a one-time flourish, not a loop.
+  // One-time diagonal shine across the mark, right after the iris
+  // finishes opening.
   const shineX = useRef(new Animated.Value(-1)).current;
 
-  // Wordmark + tagline, staggered in just after the curtain lifts.
   const textOpacity = useRef(new Animated.Value(0)).current;
   const textY = useRef(new Animated.Value(10)).current;
 
-  // Progress bar fill, driven only by the real checkpoints above.
   const progress = useRef(new Animated.Value(0)).current;
   const [stepLabel, setStepLabel] = useState(STEPS.mounted.label);
+
+  const rootOpacity = useRef(new Animated.Value(1)).current;
 
   const mountedAt = useRef(Date.now()).current;
   const navigated = useRef(false);
 
-  // The safety-ceiling timeout (below) is set up once on mount, so its
-  // callback would otherwise close over the `status`/`user` values
-  // from that very first render. These refs are kept in sync every
-  // render so that callback — if it ever actually fires — routes
-  // using current auth state, not stale mount-time state.
   const statusRef = useRef(status);
   const userRef = useRef(user);
   useEffect(() => {
@@ -105,23 +93,24 @@ export default function SplashScreen() {
   const goTo = (profileState: ProfileState) => {
     if (navigated.current) return;
     navigated.current = true;
-    if (statusRef.current === 'unauthenticated' || !userRef.current) {
-      router.replace('/onboarding');
-      return;
-    }
-    if (profileState === 'complete') {
-      router.replace('/(tabs)');
-    } else if (profileState === 'error') {
-      // Signed in, but the profile lookup itself failed (dropped
-      // connection right after restoring the session, etc). Land in
-      // the app rather than force a real, fully-onboarded user back
-      // through combination setup — see chat note on this call.
-      router.replace('/(tabs)');
-    } else {
-      // 'incomplete', or null (safety-ceiling fired before the check
-      // resolved at all) — unchanged from the original behavior.
-      router.replace('/combination/track');
-    }
+
+    const target =
+      statusRef.current === 'unauthenticated' || !userRef.current
+        ? '/onboarding'
+        : profileState === 'complete' || profileState === 'error'
+        ? // 'error': signed in, but the profile lookup itself failed
+          // (dropped connection right after restoring the session).
+          // Land in the app rather than force a real, fully-onboarded
+          // user back through combination setup over a transient blip.
+          '/(tabs)'
+        : '/combination/track';
+
+    Animated.timing(rootOpacity, {
+      toValue: 0,
+      duration: HANDOFF_FADE_MS,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start(() => router.replace(target as any));
   };
 
   const advanceTo = (step: Step) => {
@@ -130,7 +119,7 @@ export default function SplashScreen() {
       toValue: step.target,
       duration: 320,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: false, // width/percentage isn't native-driver eligible
+      useNativeDriver: false,
     }).start();
   };
 
@@ -145,12 +134,12 @@ export default function SplashScreen() {
 
     Animated.sequence([
       Animated.parallel([
-        Animated.timing(revealHeight, {
-toValue: LOGO_SIZE,
-duration: 680,
-easing: Easing.out(Easing.cubic),
-useNativeDriver: false, // height isn't native-driver eligible
-}),
+        Animated.timing(iris, {
+          toValue: 1,
+          duration: 780,
+          easing: Easing.out(Easing.back(1.15)),
+          useNativeDriver: false, // width/height/SVG radius aren't native-driver eligible
+        }),
         Animated.timing(logoLift, {
           toValue: 0,
           duration: 680,
@@ -159,44 +148,28 @@ useNativeDriver: false, // height isn't native-driver eligible
         }),
       ]),
       Animated.timing(shineX, {
-toValue: 1,
-duration: 550,
-easing: Easing.out(Easing.cubic),
-useNativeDriver: true,
-}),
-      ]).start();
-
-      Animated.parallel([
-      Animated.timing(textOpacity, {
-toValue: 1,
-duration: 420,
-        delay: 420,
-easing: Easing.out(Easing.ease),
-useNativeDriver: true,
-}),
-      Animated.timing(textY, {
-        toValue: 0,
-        duration: 420,
-        delay: 420,
+        toValue: 1,
+        duration: 550,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
     ]).start();
+
+    Animated.parallel([
+      Animated.timing(textOpacity, { toValue: 1, duration: 420, delay: 460, easing: Easing.out(Easing.ease), useNativeDriver: true }),
+      Animated.timing(textY, { toValue: 0, duration: 420, delay: 460, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Real checkpoint: session-restore finished (AuthContext resolved
-  // out of its 'loading' state).
+  // Real checkpoint: session-restore finished.
   useEffect(() => {
     if (DEV_SKIP_TO_TABS || status === 'loading') return;
     advanceTo(STEPS.sessionKnown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
-  // Real checkpoint: profile-completeness resolved (only meaningful
-  // once we know there's a user to check), then hand off to the
-  // router. Also the only place navigation actually happens on the
-  // normal (non-timeout) path.
+  // Real checkpoint: profile-completeness resolved, then hand off.
   useEffect(() => {
     if (DEV_SKIP_TO_TABS || status === 'loading') return;
 
@@ -213,8 +186,8 @@ useNativeDriver: true,
       const elapsed = Date.now() - mountedAt;
       const remainingForEntrance = Math.max(0, MIN_SPLASH_MS - elapsed);
       setTimeout(() => {
-      if (cancelled) return;
-      advanceTo(STEPS.ready);
+        if (cancelled) return;
+        advanceTo(STEPS.ready);
         goTo(profileState);
       }, remainingForEntrance);
     })();
@@ -222,13 +195,10 @@ useNativeDriver: true,
     return () => {
       cancelled = true;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, user]);
 
-  // Safety ceiling: never let a slow/hung network call hold the
-  // splash past MAX_SPLASH_MS. Falls back to the same routing rule
-  // the normal path would have used, just without waiting on the
-  // profile check.
+  // Safety ceiling.
   useEffect(() => {
     if (DEV_SKIP_TO_TABS) return;
     const timer = setTimeout(() => {
@@ -238,87 +208,84 @@ useNativeDriver: true,
     return () => clearTimeout(timer);
   }, []);
 
+  const irisSize = iris.interpolate({ inputRange: [0, 1], outputRange: [0, IRIS_MAX], extrapolate: 'clamp' });
+  const ringRadius = iris.interpolate({ inputRange: [0, 1], outputRange: [0, IRIS_MAX / 2], extrapolate: 'clamp' });
+  const ringOpacity = iris.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] });
   const shineTranslate = shineX.interpolate({ inputRange: [-1, 1], outputRange: [-LOGO_SIZE, LOGO_SIZE * 1.4] });
   const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 
   return (
-    <View style={styles.root}>
-      <GlassBackground variant="brand" />
+    <Animated.View style={[styles.root, { opacity: rootOpacity }]}>
+      <StatusBar style="light" />
+      <LinearGradient colors={BG_GRADIENT} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
 
       <View style={styles.center}>
         <Animated.View style={{ transform: [{ translateY: logoLift }] }}>
           <View style={styles.logoFrame}>
-            {/* Cropping container: height grows 0 -> LOGO_SIZE,
-                bottom-anchored, so the mark reveals from the ground
-                up as it grows. */}
-            <Animated.View style={[styles.revealClip, { height: revealHeight }]}>
-          <TheoremMark size={LOGO_SIZE} variant="green" />
-</Animated.View>
+            {/* Traveling glow ring riding the edge of the iris as it opens. */}
+            <Svg width={IRIS_MAX} height={IRIS_MAX} style={styles.ringSvg} pointerEvents="none">
+              <AnimatedCircle
+                cx={IRIS_MAX / 2}
+                cy={IRIS_MAX / 2}
+                r={ringRadius}
+                fill="none"
+                stroke="#C8F24A"
+                strokeWidth={2.5}
+                opacity={ringOpacity}
+              />
+            </Svg>
 
-            {/* One-time diagonal shine, plays once the reveal finishes. */}
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.shine, { transform: [{ translateX: shineTranslate }, { rotate: '18deg' }] }]}
-            />
+            {/* Iris clip: a growing circular window reveals the logo
+                underneath from its center outward. */}
+            <Animated.View style={[styles.irisClip, { width: irisSize, height: irisSize, borderRadius: IRIS_MAX }]}>
+              <View style={styles.logoCenterer}>
+                <TheoremMark size={LOGO_SIZE} variant="white" />
+                <Animated.View pointerEvents="none" style={[styles.shine, { transform: [{ translateX: shineTranslate }, { rotate: '18deg' }] }]} />
+              </View>
+            </Animated.View>
           </View>
         </Animated.View>
-      
-      <Animated.View style={{ opacity: textOpacity, transform: [{ translateY: textY }], alignItems: 'center' }}>
-              <Text style={styles.wordmark}>THEOREM</Text>
-              <Text style={styles.tagline}>...turning aspirations into reality</Text>
-            </Animated.View>
+
+        <Animated.View style={{ opacity: textOpacity, transform: [{ translateY: textY }], alignItems: 'center' }}>
+          <Text style={styles.wordmark}>THEOREM</Text>
+          <Text style={styles.tagline}>...turning aspirations into reality</Text>
+        </Animated.View>
 
         <Animated.View style={{ opacity: textOpacity, width: '100%', alignItems: 'center', marginTop: 28 }}>
           <View style={styles.progressTrack}>
             <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
           </View>
-        <Text style={styles.progressLabel}>{stepLabel}…</Text>
-      </Animated.View>
-</View>
-    </View>
+          <Text style={styles.progressLabel}>{stepLabel}…</Text>
+        </Animated.View>
+      </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: Colors.background },
+  root: { flex: 1, backgroundColor: '#050703' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
-  logoFrame: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-    justifyContent: 'flex-end',
-    marginBottom: 22,
-  },
-  revealClip: {
-    width: LOGO_SIZE,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
+  logoFrame: { width: IRIS_MAX, height: IRIS_MAX, alignItems: 'center', justifyContent: 'center', marginBottom: 26 },
+  ringSvg: { position: 'absolute' },
+  irisClip: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  logoCenterer: { width: LOGO_SIZE, height: LOGO_SIZE, alignItems: 'center', justifyContent: 'center' },
   shine: {
     position: 'absolute',
-    top: -6,
-    bottom: -6,
-    width: 26,
-    backgroundColor: 'rgba(255,255,255,0.5)',
-},
-  wordmark: { ...Typography.h2, color: Colors.primaryDark, letterSpacing: 2 },
-  tagline: { ...Typography.caption, color: Colors.textSecondary, marginTop: 4 },
+    top: -10,
+    bottom: -10,
+    width: 24,
+    backgroundColor: 'rgba(255,255,255,0.55)',
+  },
+  wordmark: { ...Typography.h2, color: '#F1F4EC', letterSpacing: 3 },
+  tagline: { ...Typography.caption, color: 'rgba(241,244,236,0.6)', marginTop: 4 },
   progressTrack: {
     width: '70%',
     maxWidth: 220,
     height: 5,
     borderRadius: 3,
-    backgroundColor: 'rgba(92,125,38,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
     overflow: 'hidden',
   },
-  progressFill: {
-    height: '100%',
-    borderRadius: 3,
-    backgroundColor: Colors.primaryDark,
-  },
-  progressLabel: {
-    ...Typography.caption,
-    color: Colors.textSecondary,
-    marginTop: 10,
-    fontSize: 11.5,
-},
+  progressFill: { height: '100%', borderRadius: 3, backgroundColor: '#C8F24A' },
+  progressLabel: { ...Typography.caption, color: 'rgba(241,244,236,0.55)', marginTop: 10, fontSize: 11.5 },
 });

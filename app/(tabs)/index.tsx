@@ -1,20 +1,20 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { Award, Bell, ChevronRight, ClipboardCheck, Crown, FileText, HelpCircle, Leaf, MessageCircle, NotebookText, Sparkles } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Bell, Leaf, NotebookText, HelpCircle, FileText, ClipboardCheck, Crown, Sparkles, MessageCircle, Award, ChevronRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Avatar } from '../../components/ui/Avatar';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
-import { type GlassColorSet } from '../../constants/glass-colors';
-import type { Subject } from '../../data/mockSubjects';
-import { getSubjects } from '../../services/content';
-import { useAuth } from '../../store/AuthContext';
-import { useNotifications } from '../../store/NotificationsContext';
+import { Avatar } from '../../components/ui/Avatar';
+import { GlassColors, type GlassColorSet } from '../../constants/glass-colors';
 import { usePremium } from '../../store/PremiumContext';
+import { useAuth } from '../../store/AuthContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
+import { useNotifications } from '../../store/NotificationsContext';
 import { useTheme } from '../../store/ThemeContext';
+import { getSubjects } from '../../services/content';
+import type { Subject } from '../../data/mockSubjects';
 
 /**
  * Home has three real states, driven by real data — not three cosmetic
@@ -93,8 +93,8 @@ export default function HomeScreen() {
                 <Text style={[styles.greetingName, { color: colors.ink }]}>{resolvedName ?? 'Student'}</Text>
                 {isPremium && !isEmpty && (
                   <View style={[styles.premiumPill, { backgroundColor: colors.lime }]}>
-                    <Crown size={13} color="#173404" strokeWidth={2.5} />
-                    {/* <Text style={styles.premiumPillLabel}>Premium</Text> */}
+                    <Crown size={11} color="#173404" strokeWidth={2.5} />
+                    <Text style={styles.premiumPillLabel}>Premium</Text>
                   </View>
                 )}
               </View>
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   greetingLabel: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.65 },
   greetingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 1 },
   greetingName: { fontSize: 21, fontFamily: 'Manrope_800ExtraBold' },
-  premiumPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 5, borderRadius: 12 },
+  premiumPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10 },
   premiumPillLabel: { fontSize: 10, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   bellBtnSurface: { width: 42, height: 42 },
   bellBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
