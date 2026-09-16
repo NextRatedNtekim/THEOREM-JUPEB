@@ -12,7 +12,7 @@ import { useAuth } from '../store/AuthContext';
  * DEV-ONLY SHORTCUT. Set to false to restore the real Splash ->
  * Onboarding -> Auth flow.
  */
-const DEV_SKIP_TO_TABS = false;
+const DEV_SKIP_TO_TABS = true;
 
 const LOGO_SIZE = 104;
 
