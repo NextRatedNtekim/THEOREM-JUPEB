@@ -1,39 +1,48 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Calendar, ClipboardCheck, HelpCircle, Trophy, Hourglass, TrendingUp, TrendingDown, BarChart3, Lightbulb, Bell } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { type GlassColorSet } from '../../constants/glass-colors';
 import { useTheme } from '../../store/ThemeContext';
-import { getSubjects } from '../../services/content';
-import { MOCK_OVERVIEW, MOCK_WEAKEST_TOPICS, MOCK_STRONGEST_TOPICS, MOCK_INSIGHT, TOPIC_NAME_TO_ID, type TopicStat } from '../../data/mockAnalytics';
+import { getAnalytics, type Analytics } from '../../services/exams';
 import { useCbtHistory } from '../../store/CbtHistoryContext';
-import type { Subject } from '../../data/mockSubjects';
+import { useAsync } from '../../hooks/useAsync';
+import { ErrorState, LoadingState } from '../../components/ui/AsyncState';
 
-type Tab = 'overview' | 'topics' | 'progress';
+type Tab = 'overview' | 'subjects' | 'progress';
+
+type SubjectStat = Analytics['bySubject'][number];
 
 export default function AnalyticsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const [tab, setTab] = useState<Tab>('overview');
-  const [subjectFilter, setSubjectFilter] = useState('All subjects');
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const { entries } = useCbtHistory();
+  const { entries, refresh: refreshHistory } = useCbtHistory();
 
-  React.useEffect(() => {
-    getSubjects().then(setSubjects);
-  }, []);
+  // REAL numbers, computed by the CMS from every submitted attempt
+  // (GET /api/mobile/analytics). They used to be hard-coded sample values.
+  const { data, loading, error, reload } = useAsync<Analytics>(() => getAnalytics(), []);
 
-  const filterOptions = ['All subjects', ...subjects.map((s) => s.name)];
-  const matchesFilter = (topic: TopicStat) => subjectFilter === 'All subjects' || topic.subject === subjectFilter;
+  // Reload both whenever the screen regains focus so a just-finished exam shows up.
+  useFocusEffect(
+    React.useCallback(() => {
+      reload();
+      refreshHistory();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+  );
 
-  const goToTopic = (name: string) => {
-    const topicId = TOPIC_NAME_TO_ID[name];
-    if (topicId) router.push(`/study-notes/${topicId}`);
-  };
+  const overall = data?.overall;
+  const bySubject = [...(data?.bySubject ?? [])].sort((a, b) => b.accuracy - a.accuracy);
+  const strongest = bySubject[0];
+  const weakest = bySubject.length > 1 ? bySubject[bySubject.length - 1] : undefined;
+  const highestScore = entries.length > 0 ? Math.max(...entries.map((e) => e.scorePercent)) : 0;
+  const avgCompletionMinutes =
+    entries.length > 0 ? Math.round(entries.reduce((sum, e) => sum + e.timeUsedSeconds, 0) / entries.length / 60) : 0;
 
   // Progress tab — real data once enough attempts exist (confirmed
   // recommendation), honest empty state otherwise.
@@ -55,10 +64,10 @@ export default function AnalyticsScreen() {
 
       <GlassSurface borderRadius={16} style={styles.tabsSurface}>
         <View style={styles.tabsRow}>
-          {(['overview', 'topics', 'progress'] as Tab[]).map((t) => (
+          {(['overview', 'subjects', 'progress'] as Tab[]).map((t) => (
             <Pressable key={t} style={[styles.tabItem, tab === t && { backgroundColor: colors.lime }]} onPress={() => setTab(t)}>
               <Text style={[styles.tabLabel, { color: colors.inkSoft }, tab === t && styles.tabLabelActive]}>
-                {t === 'overview' ? 'Overview' : t === 'topics' ? 'Topics' : 'Progress'}
+                {t === 'overview' ? 'Overview' : t === 'subjects' ? 'Subjects' : 'Progress'}
               </Text>
             </Pressable>
           ))}
@@ -66,104 +75,103 @@ export default function AnalyticsScreen() {
       </GlassSurface>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {tab === 'overview' && (
+        {loading && !data ? (
+          <LoadingState />
+        ) : error && !data ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : !overall || overall.totalAttempts === 0 ? (
+          <View style={styles.comingSoon}>
+            <Text style={[styles.comingSoonText, { color: colors.inkSoft }]}>
+              Finish a CBT session and your analytics will appear here.
+            </Text>
+          </View>
+        ) : null}
+
+        {tab === 'overview' && overall && overall.totalAttempts > 0 && (
           <>
             <GlassSurface borderRadius={20} gradientColors={['rgba(159,203,46,0.5)', 'rgba(62,90,23,0.35)']} style={{ marginBottom: 12 }}>
               <View style={styles.accuracyCard}>
                 <View>
                   <Text style={styles.accuracyLabel}>Overall accuracy</Text>
-                  <Text style={styles.accuracyValue}>{MOCK_OVERVIEW.overallAccuracy}%</Text>
-                  <Text style={styles.accuracySub}>Avg score across {MOCK_OVERVIEW.totalAttempts} attempts</Text>
+                  <Text style={styles.accuracyValue}>{overall.accuracy}%</Text>
+                  <Text style={styles.accuracySub}>Across {overall.totalAttempts} attempt{overall.totalAttempts === 1 ? '' : 's'}</Text>
                 </View>
                 <BarChart3 size={30} color="#173404" strokeWidth={2} opacity={0.5} />
               </View>
             </GlassSurface>
 
             <View style={styles.statGrid}>
-              <StatCard icon={ClipboardCheck} value={MOCK_OVERVIEW.totalAttempts} label="Total attempts" colors={colors} />
-              <StatCard icon={HelpCircle} value={MOCK_OVERVIEW.questionsAnswered} label="Questions answered" colors={colors} />
-              <StatCard icon={Trophy} value={`${MOCK_OVERVIEW.highestScore}%`} label="Highest score" colors={colors} />
-              <StatCard icon={Hourglass} value={`${MOCK_OVERVIEW.avgCompletionMinutes}m`} label="Avg completion time" colors={colors} />
+              <StatCard icon={ClipboardCheck} value={overall.totalAttempts} label="Total attempts" colors={colors} />
+              <StatCard icon={HelpCircle} value={overall.totalQuestionsAnswered} label="Questions answered" colors={colors} />
+              <StatCard icon={Trophy} value={`${highestScore}%`} label="Highest score" colors={colors} />
+              <StatCard icon={Hourglass} value={`${avgCompletionMinutes}m`} label="Avg completion time" colors={colors} />
             </View>
 
-            <Text style={[styles.sectionLabel, { color: colors.ink }]}>Highlights</Text>
-            <GlassSurface borderRadius={16} style={{ marginBottom: 10 }}>
-              <View style={styles.highlightRow}>
-                <View style={[styles.highlightIcon, { backgroundColor: 'rgba(110,154,44,0.28)' }]}>
-                  <TrendingUp size={16} color="#173404" strokeWidth={2} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.highlightTitle, { color: colors.ink }]}>Strongest subject</Text>
-                  <Text style={[styles.highlightSub, { color: colors.inkSoft }]}>{MOCK_OVERVIEW.strongestSubject.name}</Text>
-                </View>
-                <Text style={[styles.highlightValue, { color: colors.forest1 }]}>{MOCK_OVERVIEW.strongestSubject.value}%</Text>
-              </View>
-            </GlassSurface>
-            <GlassSurface borderRadius={16}>
-              <View style={styles.highlightRow}>
-                <View style={[styles.highlightIcon, { backgroundColor: 'rgba(226,75,74,0.18)' }]}>
-                  <TrendingDown size={16} color="#a32d2d" strokeWidth={2} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.highlightTitle, { color: colors.ink }]}>Weakest subject</Text>
-                  <Text style={[styles.highlightSub, { color: colors.inkSoft }]}>{MOCK_OVERVIEW.weakestSubject.name}</Text>
-                </View>
-                <Text style={[styles.highlightValue, { color: '#E24B4A' }]}>{MOCK_OVERVIEW.weakestSubject.value}%</Text>
-              </View>
-            </GlassSurface>
+            {strongest && (
+              <>
+                <Text style={[styles.sectionLabel, { color: colors.ink }]}>Highlights</Text>
+                <GlassSurface borderRadius={16} style={{ marginBottom: 10 }}>
+                  <View style={styles.highlightRow}>
+                    <View style={[styles.highlightIcon, { backgroundColor: 'rgba(110,154,44,0.28)' }]}>
+                      <TrendingUp size={16} color="#173404" strokeWidth={2} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.highlightTitle, { color: colors.ink }]}>Strongest subject</Text>
+                      <Text style={[styles.highlightSub, { color: colors.inkSoft }]}>{strongest.subjectName}</Text>
+                    </View>
+                    <Text style={[styles.highlightValue, { color: colors.forest1 }]}>{strongest.accuracy}%</Text>
+                  </View>
+                </GlassSurface>
+                {weakest && (
+                  <GlassSurface borderRadius={16}>
+                    <View style={styles.highlightRow}>
+                      <View style={[styles.highlightIcon, { backgroundColor: 'rgba(226,75,74,0.18)' }]}>
+                        <TrendingDown size={16} color="#a32d2d" strokeWidth={2} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.highlightTitle, { color: colors.ink }]}>Weakest subject</Text>
+                        <Text style={[styles.highlightSub, { color: colors.inkSoft }]}>{weakest.subjectName}</Text>
+                      </View>
+                      <Text style={[styles.highlightValue, { color: '#E24B4A' }]}>{weakest.accuracy}%</Text>
+                    </View>
+                  </GlassSurface>
+                )}
+              </>
+            )}
           </>
         )}
 
-        {tab === 'topics' && (
+        {tab === 'subjects' && overall && overall.totalAttempts > 0 && (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
-              {filterOptions.map((name) => {
-                const active = name === subjectFilter;
-                return (
-                  <Pressable key={name} onPress={() => setSubjectFilter(name)}>
-                    {active ? (
-                      <View style={[styles.filterChipActive, { backgroundColor: colors.lime }]}>
-                        <Text style={styles.filterChipActiveLabel}>{name}</Text>
-                      </View>
-                    ) : (
-                      <GlassSurface borderRadius={14} style={{ marginRight: 8 }}>
-                        <View style={styles.filterChip}>
-                          <Text style={[styles.filterChipLabel, { color: colors.inkSoft }]}>{name}</Text>
-                        </View>
-                      </GlassSurface>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-
             <View style={styles.insightCard}>
               <Lightbulb size={16} color="#B8860B" strokeWidth={2} style={{ marginTop: 1 }} />
               <Text style={[styles.insightText, { color: colors.ink }]}>
-                <Text style={styles.insightBold}>{MOCK_INSIGHT.subject} — {MOCK_INSIGHT.topic}: </Text>
-                {MOCK_INSIGHT.message}
+                Accuracy by subject, from every question you have answered in single-subject exams. Topic-level breakdowns aren&apos;t tracked yet.
               </Text>
             </View>
 
-            <Text style={[styles.sectionLabel, { color: colors.ink }]}>WEAKEST TOPICS</Text>
-            <View style={{ gap: 8, marginBottom: 18 }}>
-              {MOCK_WEAKEST_TOPICS.filter(matchesFilter).map((topic) => (
-                <TopicRow key={topic.name} topic={topic} color="#E24B4A" onPress={() => goToTopic(topic.name)} colors={colors} />
-              ))}
-            </View>
-
-            <Text style={[styles.sectionLabel, { color: colors.ink }]}>STRONGEST TOPICS</Text>
-            <View style={{ gap: 8 }}>
-              {MOCK_STRONGEST_TOPICS.filter(matchesFilter).map((topic) => (
-                <TopicRow key={topic.name} topic={topic} color={colors.forest1} onPress={() => goToTopic(topic.name)} colors={colors} />
-              ))}
-            </View>
+            {bySubject.length === 0 ? (
+              <View style={styles.comingSoon}>
+                <Text style={[styles.comingSoonText, { color: colors.inkSoft }]}>Take a single-subject CBT to see per-subject accuracy.</Text>
+              </View>
+            ) : (
+              <View style={{ gap: 8 }}>
+                {bySubject.map((subject) => (
+                  <SubjectRow
+                    key={subject.subjectId}
+                    subject={subject}
+                    color={subject.accuracy >= 50 ? colors.forest1 : '#E24B4A'}
+                    colors={colors}
+                  />
+                ))}
+              </View>
+            )}
           </>
         )}
 
         {tab === 'progress' && (
           <>
-            {entries.length === 0 ? (
+            {entries.length === 0 && !loading ? (
               <View style={styles.comingSoon}>
                 <Text style={[styles.comingSoonText, { color: colors.inkSoft }]}>Complete a few CBT sessions to see your trend here.</Text>
               </View>
@@ -222,19 +230,21 @@ function StatCard({ icon: Icon, value, label, colors }: { icon: any; value: stri
   );
 }
 
-function TopicRow({ topic, color, onPress, colors }: { topic: TopicStat; color: string; onPress: () => void; colors: GlassColorSet }) {
+function SubjectRow({ subject, color, colors }: { subject: SubjectStat; color: string; colors: GlassColorSet }) {
   return (
     <GlassSurface borderRadius={16}>
-      <Pressable style={styles.topicRow} onPress={onPress}>
+      <View style={styles.topicRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.topicName, { color: colors.ink }]}>{topic.name}</Text>
-          <Text style={[styles.topicSubject, { color: colors.inkSoft }]}>{topic.subject}</Text>
+          <Text style={[styles.topicName, { color: colors.ink }]}>{subject.subjectName}</Text>
+          <Text style={[styles.topicSubject, { color: colors.inkSoft }]}>
+            {subject.correct} of {subject.questionsAnswered} correct
+          </Text>
         </View>
         <View style={styles.topicBarTrack}>
-          <View style={[styles.topicBarFill, { width: `${topic.value}%`, backgroundColor: color }]} />
+          <View style={[styles.topicBarFill, { width: `${subject.accuracy}%`, backgroundColor: color }]} />
         </View>
-        <Text style={[styles.topicValue, { color }]}>{topic.value}%</Text>
-      </Pressable>
+        <Text style={[styles.topicValue, { color }]}>{subject.accuracy}%</Text>
+      </View>
     </GlassSurface>
   );
 }

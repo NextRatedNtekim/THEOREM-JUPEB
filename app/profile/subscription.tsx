@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Linking, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { supportWhatsAppUrl } from '../../constants/support';
 import { Crown, Download, MessageCircle, RefreshCw } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
@@ -69,7 +70,7 @@ export default function SubscriptionPaymentsScreen() {
                 onPress={() => Alert.alert('Coming soon', 'Receipt downloads will be available once billing history is backed by a real backend.')}
                 colors={colors}
               />
-              <ActionRow icon={MessageCircle} label="Payment support" onPress={() => Linking.openURL('https://wa.me/TODO_SUPPORT_NUMBER')} colors={colors} />
+              {supportWhatsAppUrl() && <ActionRow icon={MessageCircle} label="Payment support" onPress={() => Linking.openURL(supportWhatsAppUrl()!)} colors={colors} />}
             </View>
           </>
         ) : (
@@ -83,7 +84,7 @@ export default function SubscriptionPaymentsScreen() {
                 </Pressable>
               </View>
             </GlassSurface>
-            <ActionRow icon={MessageCircle} label="Payment support" onPress={() => Linking.openURL('https://wa.me/TODO_SUPPORT_NUMBER')} colors={colors} />
+            {supportWhatsAppUrl() && <ActionRow icon={MessageCircle} label="Payment support" onPress={() => Linking.openURL(supportWhatsAppUrl()!)} colors={colors} />}
           </>
         )}
       </ScrollView>

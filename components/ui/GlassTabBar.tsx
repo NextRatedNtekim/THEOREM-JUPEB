@@ -1,9 +1,8 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { GlassColors } from '../../constants/glass-colors';
 import { Typography } from '../../constants/typography';
 import { useTheme } from '../../store/ThemeContext';
@@ -25,11 +24,10 @@ const ICON_NAMES: Record<string, keyof typeof MaterialIcons.glyphMap> = {
 const LABELS: Record<string, string> = { index: 'Home', library: 'Library', cbt: 'CBT', analytics: 'Analytics', profile: 'Profile' };
 
 export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   return (
     <View style={styles.wrapper}>
-      <View style={styles.container}>
-        <BlurView intensity={Platform.OS === 'web' ? 0 : 34} tint={scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+      <View style={[styles.container, { boxShadow: `0 0 0 1px ${colors.edge}, 0 12px 28px ${colors.shadow}` } as ViewStyle]}>
         <View style={[styles.fill, { backgroundColor: colors.tabBarFill, borderColor: colors.tabBarBorder }]} />
         <View style={styles.row}>
           {state.routes.map((route, index) => {
@@ -50,7 +48,7 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
                     <MaterialIcons name={iconName} size={18} color={GlassColors.forest1} />
                   </LinearGradient>
                 ) : (
-                  <MaterialIcons name={iconName} size={21} color={colors.inkSoft} style={{ opacity: 0.55 }} />
+                  <MaterialIcons name={iconName} size={21} color={colors.inkSoft} style={{ opacity: 0.8 }} />
                 )}
                 <Text style={[styles.label, { color: colors.inkSoft }, focused && { color: colors.ink, opacity: 1 }]}>{label}</Text>
               </Pressable>
@@ -64,7 +62,7 @@ export function GlassTabBar({ state, navigation }: BottomTabBarProps) {
 
 const styles = StyleSheet.create({
   wrapper: { position: 'absolute', left: 16, right: 16, bottom: 22 },
-  container: { borderRadius: 50, overflow: 'hidden', shadowColor: '#12140F', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.22, shadowRadius: 28, elevation: 10 },
+  container: { borderRadius: 28 },
   // Section 9: more opaque + subtle blur than before (was rgba(...,0.55)
   // with intensity 50) — still a glass surface, just less see-through.
   // Fill/border colors come from the theme (see the inline style above).
@@ -72,5 +70,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 6 },
   tabItem: { alignItems: 'center', gap: 3, width: 56 },
   activeIconWrap: { width: 38, height: 30, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  label: { ...Typography.caption, fontSize: 9.5, opacity: 0.55 },
+  label: { ...Typography.caption, fontSize: 9.5, opacity: 0.85 },
 });

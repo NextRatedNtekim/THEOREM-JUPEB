@@ -1,41 +1,51 @@
-import { supabase } from './supabase';
-import type { ProfileRow } from './database.types';
-
-export const COMBINATION_SUBJECT_COUNT = 3;
+import { getCombinationState } from '../services/setup';
 
 /**
- * Queries the profiles table directly (not through StudentProfileContext)
- * so callers right after a sign-in/sign-up action get a definitive answer
- * immediately, instead of racing the context's own async fetch.
+ * Has this student finished setup? Decided by the CMS: they are complete
+ * once they have a (locked) subject combination. Students who set theirs
+ * before the CMS held combinations are imported by the CMS on this very
+ * call, so they are recognised as complete without redoing anything.
  *
- * The `as ProfileRow` cast below works around a known @supabase/supabase-js
- * typing fragility where the generic `Database` inference collapses to
- * `never` in some large-project TS configurations — it does not affect
- * runtime behavior, only the compile-time type of `data`.
+ * Asked directly (not through a context) so callers right after a sign-in
+ * get a definitive answer instead of racing a context's own fetch.
  */
-export async function isProfileComplete(userId: string): Promise<boolean> {
-  const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
-  const row = data as ProfileRow | null;
-  if (!row) return false;
-  return !!row.academic_category && !!row.university && (row.subject_ids?.length ?? 0) === COMBINATION_SUBJECT_COUNT;
+export async function isProfileComplete(_userId?: string): Promise<boolean> {
+  try {
+    return (await getCombinationState()).combination !== null;
+  } catch {
+    return false;
+  }
 }
 
 export type ProfileCompletionResult = { status: 'complete' | 'incomplete' | 'error' };
 
 /**
- * Same check as isProfileComplete, but tells a genuine DB/network
- * failure apart from an actually-incomplete profile. Without this, a
- * returning, fully-onboarded user who hits a network blip right at
- * cold start gets silently treated the same as a brand-new user and
- * routed back into combination/track — see app/index.tsx for how the
- * 'error' case is handled (land in the app rather than re-onboard a
- * real user over a transient failure).
+ * Same check, but tells a genuine server/network failure apart from an
+ * actually-incomplete setup. A returning student who hits a network blip
+ * at cold start must not be treated like a brand-new user and sent back
+ * through setup — see app/index.tsx for how 'error' is handled (land in
+ * the app).
  */
-export async function checkProfileCompletion(userId: string): Promise<ProfileCompletionResult> {
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
-  if (error) return { status: 'error' };
-  const row = data as ProfileRow | null;
-  if (!row) return { status: 'error' };
-  const complete = !!row.academic_category && !!row.university && (row.subject_ids?.length ?? 0) === COMBINATION_SUBJECT_COUNT;
-  return { status: complete ? 'complete' : 'incomplete' };
+export async function checkProfileCompletion(_userId?: string): Promise<ProfileCompletionResult> {
+  try {
+    const { combination } = await getCombinationState();
+    return { status: combination ? 'complete' : 'incomplete' };
+  } catch {
+    return { status: 'error' };
+  }
+}
+
+/**
+ * Where to send a signed-in user after auth, given their profile state.
+ * Returns null for 'error' (the lookup itself failed) — callers should
+ * land in the app instead of re-onboarding a returning student over a
+ * transient network failure.
+ *
+ * FIX (Stage 4): auth-callback.tsx imported this and it didn't exist,
+ * which broke the Google/OAuth return path at compile time.
+ */
+export function routeForCompletion(result: ProfileCompletionResult): '/(tabs)' | '/combination/track' | null {
+  if (result.status === 'complete') return '/(tabs)';
+  if (result.status === 'incomplete') return '/combination/track';
+  return null;
 }

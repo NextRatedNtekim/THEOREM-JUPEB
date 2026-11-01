@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, Alert } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, Linking } from 'react-native';
+import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import { ShieldAlert, RefreshCw } from 'lucide-react-native';
+import { ShieldAlert } from 'lucide-react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
@@ -9,36 +10,29 @@ import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { type GlassColorSet } from '../../constants/glass-colors';
 import { useTheme } from '../../store/ThemeContext';
 import { usePremium } from '../../store/PremiumContext';
+import { useAuth } from '../../store/AuthContext';
+import { supportWhatsAppUrl } from '../../constants/support';
 
 /**
  * Matches Screen 29.
  *
- * Real device model/OS via expo-device (confirmed) — no more faked
- * "Infinix Note 30". Device ID and premium-binding status stay MOCK:
- * those are inherently backend/entitlement concepts (PRD section 13)
- * that don't exist without a server.
+ * Shows this phone's REAL model and OS (expo-device) and the account's
+ * real premium status. The old screen claimed "Premium is bound to one
+ * device" and showed a fake "MOCK-DEVICE-ID" — but the CMS ties premium to
+ * the student's ACCOUNT (it works on any device they sign in on), so
+ * that was untrue and has been removed, along with the "request device
+ * change" / "report lost device" buttons that only showed a pretend
+ * confirmation. Support is reached via WhatsApp when it's configured.
  */
 export default function DeviceManagementScreen() {
   const { colors } = useTheme();
   const { isPremium } = usePremium();
+  const { email } = useAuth();
 
   const deviceName = Device.deviceName ?? Device.modelName ?? 'Unknown device';
   const osLabel = `${Device.osName ?? 'Android'} ${Device.osVersion ?? ''}`.trim();
-
-  const handleRequestChange = () => {
-    Alert.alert(
-      'Request device change',
-      'BACKEND TODO: this needs a real support workflow (PRD section 13, "Lost Device" policy) — submitting here is a mock confirmation only.',
-      [{ text: 'OK' }]
-    );
-  };
-
-  const handleReportLost = () => {
-    Alert.alert('Report lost or stolen device', 'This will notify support to review your account for unauthorized access. Continue?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Report', style: 'destructive', onPress: () => Alert.alert('Reported', 'Support has been notified (mock — no backend yet).') },
-    ]);
-  };
+  const appVersion = Constants.expoConfig?.version ?? '—';
+  const supportUrl = supportWhatsAppUrl(`Hi, I need help with my THEOREM account${email ? ` (${email})` : ''}.`);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
@@ -60,20 +54,22 @@ export default function DeviceManagementScreen() {
 
         <GlassSurface borderRadius={18} style={{ marginBottom: 14 }}>
           <View style={styles.detailCard}>
-            <DetailRow label="Premium binding" value={isPremium ? 'Bound to this device' : 'No active binding'} colors={colors} />
-            <DetailRow label="Device ID" value="MOCK-DEVICE-ID (backend assigns this)" last colors={colors} />
+            <DetailRow label="Signed in as" value={email ?? '—'} colors={colors} />
+            <DetailRow label="Premium" value={isPremium ? 'Active on your account' : 'Not active'} colors={colors} />
+            <DetailRow label="App version" value={appVersion} last colors={colors} />
           </View>
         </GlassSurface>
 
         <Text style={[styles.note, { color: colors.inkSoft }]}>
-          Per PRD section 13, Premium is bound to one device at a time. Moving to a new device normally requires purchasing a new
-          subscription — support can review genuine lost-device cases.
+          Premium belongs to your account, so it works on any device you sign in on. If you lose your phone, sign in on your new one — and use Log out on this
+          device whenever you want to remove your session from it.
         </Text>
 
-        <View style={{ gap: 8, marginTop: 20 }}>
-          <ActionRow icon={RefreshCw} label="Request device change" onPress={handleRequestChange} colors={colors} />
-          <ActionRow icon={ShieldAlert} label="Report lost or stolen device" danger onPress={handleReportLost} colors={colors} />
-        </View>
+        {supportUrl && (
+          <View style={{ gap: 8, marginTop: 20 }}>
+            <ActionRow icon={ShieldAlert} label="Contact support about a lost or stolen device" danger onPress={() => Linking.openURL(supportUrl)} colors={colors} />
+          </View>
+        )}
       </ScrollView>
     </View>
   );

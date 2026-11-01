@@ -7,6 +7,10 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { useTheme } from '../../store/ThemeContext';
 import { useCbtSession } from '../../store/CbtSessionContext';
+import { RichText } from '../../components/content/RichText';
+import { QuestionImages } from '../../components/content/QuestionImages';
+
+const OPTION_SLOTS = ['OPTION_A', 'OPTION_B', 'OPTION_C', 'OPTION_D'] as const;
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -55,7 +59,8 @@ export default function CbtReviewScreen() {
                     <Text style={styles.resultBadgeLabel}>{userAnswer === null ? 'Skipped' : correct ? 'Correct' : 'Incorrect'}</Text>
                   </View>
                 </View>
-                <Text style={[styles.qText, { color: colors.ink }]}>{question.text}</Text>
+                <RichText text={question.text} style={[styles.qText, { color: colors.ink }]} />
+                <QuestionImages images={question.images} slot="QUESTION" />
                 <View style={{ gap: 8, marginTop: 12 }}>
                   {question.options.map((option, optIndex) => {
                     const isCorrectOption = optIndex === question.correctIndex;
@@ -71,11 +76,21 @@ export default function CbtReviewScreen() {
                         ]}
                       >
                         <Text style={[styles.optionLetter, { color: colors.ink }]}>{OPTION_LETTERS[optIndex]}</Text>
-                        <Text style={[styles.optionText, { color: colors.ink }]}>{option}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.optionText, { color: colors.ink }]}>{option}</Text>
+                          <QuestionImages images={question.images} slot={OPTION_SLOTS[optIndex]} compact />
+                        </View>
                       </View>
                     );
                   })}
                 </View>
+                {question.explanation ? (
+                  <View style={{ marginTop: 12 }}>
+                    <Text style={[styles.qNum, { color: colors.inkSoft }]}>EXPLANATION</Text>
+                    <RichText text={question.explanation} style={[styles.optionText, { color: colors.ink }]} />
+                    <QuestionImages images={question.images} slot="EXPLANATION" />
+                  </View>
+                ) : null}
               </View>
             </GlassSurface>
           );
@@ -105,5 +120,5 @@ const styles = StyleSheet.create({
   optionRowCorrect: { backgroundColor: 'rgba(110,154,44,0.3)' },
   optionRowWrong: { backgroundColor: 'rgba(226,75,74,0.18)' },
   optionLetter: { fontSize: 12, fontFamily: 'Manrope_800ExtraBold', width: 18 },
-  optionText: { flex: 1, fontSize: 13, fontFamily: 'Manrope_600SemiBold' },
+  optionText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold' },
 });

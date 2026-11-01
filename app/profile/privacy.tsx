@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, Switch, Alert, Linking } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, Alert, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as ScreenCapture from 'expo-screen-capture';
 import { ShieldCheck, Download, FileText, ScrollText, Trash2, Globe, Mail } from 'lucide-react-native';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { useTheme } from '../../store/ThemeContext';
 import { useAuth } from '../../store/AuthContext';
-import { usePremium } from '../../store/PremiumContext';
-import { useStudentProfile } from '../../store/StudentProfileContext';
 import { useCbtHistory } from '../../store/CbtHistoryContext';
+import { deleteAccount } from '../../services/account';
+import { errorMessage } from '../../lib/api';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '../../constants/support';
 
 /**
  * Matches Screen 30.
@@ -19,48 +19,42 @@ import { useCbtHistory } from '../../store/CbtHistoryContext';
  * the real method from AuthContext (Google or Email, per the
  * confirmed auth scope).
  *
- * Screenshot-blocking toggle wired to real expo-screen-capture
- * (confirmed) — actually calls preventScreenCaptureAsync/
- * allowScreenCaptureAsync, so it's functional now even though no
- * "premium content" screen exists yet to scope it to.
+ * Screenshot blocking is NOT a setting any more: it is on for the whole app
+ * at all times (see app/_layout.tsx), and this screen just says so.
  *
- * Privacy Policy / Terms of Service / "Download my data" have no real
- * URLs or backend — PLACEHOLDER, same convention as Community.
+ * Privacy Policy / Terms rows appear only when their URLs are configured.
  */
 export default function PrivacySecurityScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { method, email, signOut } = useAuth();
-  const { resetPremium } = usePremium();
-  const { reset: resetProfile } = useStudentProfile();
-  const { clearHistory } = useCbtHistory();
-  const [blockScreenshots, setBlockScreenshots] = useState(false);
 
-  const toggleScreenshotBlock = async (value: boolean) => {
-    setBlockScreenshots(value);
-    if (value) {
-      await ScreenCapture.preventScreenCaptureAsync();
-    } else {
-      await ScreenCapture.allowScreenCaptureAsync();
-    }
-  };
 
+  const [deleting, setDeleting] = useState(false);
+
+  // Real deletion: the CMS removes your exam history and push tokens and
+  // deletes your sign-in account (which also removes your profile and
+  // bookmarks). Payment records are kept for the receipts Paystack needs.
   const handleDeleteAccount = () => {
     Alert.alert(
       'Delete my account',
-      'This permanently deletes your account and all local data. This cannot be undone.',
+      'This permanently deletes your account, exam history and saved items. Payment records are kept. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
-            // MOCK — no real backend account deletion yet; clears local state only.
-            resetPremium();
-            resetProfile();
-            clearHistory();
-            signOut();
-            router.replace('/(auth)/welcome');
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await deleteAccount();
+              await signOut();
+              router.replace('/(auth)/welcome');
+            } catch (e) {
+              Alert.alert('Could not delete your account', errorMessage(e));
+            } finally {
+              setDeleting(false);
+            }
           },
         },
       ]
@@ -92,23 +86,21 @@ export default function PrivacySecurityScreen() {
               <ShieldCheck size={16} color={colors.forest1} strokeWidth={2} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.rowLabel, { color: colors.ink }]}>Block screenshots on premium content</Text>
-              <Text style={[styles.rowSub, { color: colors.inkSoft }]}>Prevents screenshots/screen recording (PRD section 24)</Text>
+              <Text style={[styles.rowLabel, { color: colors.ink }]}>Screenshots and screen recording are blocked</Text>
+              <Text style={[styles.rowSub, { color: colors.inkSoft }]}>Always on, to protect study notes and questions. This can&apos;t be changed.</Text>
             </View>
-            <Switch value={blockScreenshots} onValueChange={toggleScreenshotBlock} trackColor={{ false: '#D5D5D5', true: colors.lime }} thumbColor="#fff" />
           </View>
         </GlassSurface>
 
-        <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>YOUR DATA</Text>
+        {(PRIVACY_POLICY_URL || TERMS_URL) && <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>LEGAL</Text>}
         <View style={{ gap: 8, marginBottom: 20 }}>
-          <ActionRow icon={Download} label="Download my data" onPress={() => Alert.alert('Coming soon', 'Data export requires a backend — not available yet.')} colors={colors} />
-          <ActionRow icon={FileText} label="Privacy policy" onPress={() => Linking.openURL('https://theoremacademia.example/TODO-privacy-policy')} colors={colors} />
-          <ActionRow icon={ScrollText} label="Terms of service" onPress={() => Linking.openURL('https://theoremacademia.example/TODO-terms')} colors={colors} />
+          {PRIVACY_POLICY_URL && <ActionRow icon={FileText} label="Privacy policy" onPress={() => Linking.openURL(PRIVACY_POLICY_URL!)} colors={colors} />}
+          {TERMS_URL && <ActionRow icon={ScrollText} label="Terms of service" onPress={() => Linking.openURL(TERMS_URL!)} colors={colors} />}
         </View>
 
-        <Pressable style={styles.deleteRow} onPress={handleDeleteAccount}>
+        <Pressable style={[styles.deleteRow, deleting && { opacity: 0.5 }]} onPress={handleDeleteAccount} disabled={deleting}>
           <Trash2 size={16} color="#E24B4A" strokeWidth={2} />
-          <Text style={styles.deleteLabel}>Delete my account</Text>
+          <Text style={styles.deleteLabel}>{deleting ? 'Deleting…' : 'Delete my account'}</Text>
         </Pressable>
       </ScrollView>
     </View>

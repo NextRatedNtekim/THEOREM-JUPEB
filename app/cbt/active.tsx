@@ -1,11 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Modal } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, Modal, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, Clock, TriangleAlert, Check } from 'lucide-react-native';
+import { X, Clock, TriangleAlert, Check, Calculator } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { useTheme } from '../../store/ThemeContext';
 import { useCbtSession } from '../../store/CbtSessionContext';
+import { errorMessage } from '../../lib/api';
+import { RichText } from '../../components/content/RichText';
+import { useCalculator } from '../../store/CalculatorContext';
+import { QuestionImages } from '../../components/content/QuestionImages';
+
+const OPTION_SLOTS = ['OPTION_A', 'OPTION_B', 'OPTION_C', 'OPTION_D'] as const;
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -14,8 +20,11 @@ export default function CbtActiveQuestionScreen() {
   const insets = useSafeAreaInsets();
   const { colors, scheme } = useTheme();
   const { session, selectAnswer, goToIndex, submit } = useCbtSession();
+  const { open: openCalculator } = useCalculator();
   const [now, setNow] = useState(Date.now());
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -24,12 +33,35 @@ export default function CbtActiveQuestionScreen() {
 
   const remainingSeconds = session ? Math.max(0, session.timeLimitSeconds - Math.floor((now - session.startedAt) / 1000)) : 0;
 
-  useEffect(() => {
-    if (session && !session.submittedAt && remainingSeconds <= 0) {
-      submit();
+  /**
+   * Sends the answers to the CMS for grading, then shows results. If the
+   * request fails (offline, rate limit) the attempt is NOT lost: the
+   * session stays open and the student can retry. The server accepts a
+   * re-submit, so a retry after a "failed" request that actually landed is
+   * safe.
+   */
+  const finish = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      await submit();
       router.replace('/cbt/results');
+    } catch (e) {
+      Alert.alert('Could not submit your answers', `${errorMessage(e)}\n\nYour answers are still saved on this screen.`, [
+        { text: 'Try again', onPress: () => finish() },
+        { text: 'Stay here', style: 'cancel' },
+      ]);
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
     }
-  }, [remainingSeconds, session]);
+  }, [submit, router]);
+
+  // Time's up → submit automatically (once; a failure surfaces the retry prompt above).
+  useEffect(() => {
+    if (session && !session.submittedAt && remainingSeconds <= 0) finish();
+  }, [remainingSeconds, session, finish]);
 
   if (!session) {
     return (
@@ -54,18 +86,13 @@ export default function CbtActiveQuestionScreen() {
   const sheetBg = scheme === 'dark' ? '#1F231A' : '#fff';
 
   const handleNext = () => {
-    if (isLast) {
-      submit();
-      router.replace('/cbt/results');
-    } else {
-      goToIndex(session.currentIndex + 1);
-    }
+    if (isLast) finish();
+    else goToIndex(session.currentIndex + 1);
   };
 
   const handleSubmitAndLeave = () => {
-    submit();
     setLeaveSheetOpen(false);
-    router.replace('/cbt/results');
+    finish();
   };
 
   return (
@@ -76,9 +103,14 @@ export default function CbtActiveQuestionScreen() {
           <X size={18} color={colors.ink} strokeWidth={2} />
         </Pressable>
         <Text style={[styles.progressLabel, { color: colors.ink }]}>Question {session.currentIndex + 1} of {session.questions.length}</Text>
-        <View style={styles.timerChip}>
-          <Clock size={13} color="#173404" strokeWidth={2} />
-          <Text style={styles.timerChipLabel}>{mm}:{ss}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Pressable style={styles.calcBtn} onPress={openCalculator} accessibilityLabel="Open calculator" hitSlop={6}>
+            <Calculator size={17} color={colors.ink} strokeWidth={2} />
+          </Pressable>
+          <View style={styles.timerChip}>
+            <Clock size={13} color="#173404" strokeWidth={2} />
+            <Text style={styles.timerChipLabel}>{mm}:{ss}</Text>
+          </View>
         </View>
       </View>
 
@@ -92,7 +124,8 @@ export default function CbtActiveQuestionScreen() {
         </View>
 
         <View style={[styles.questionCard, { backgroundColor: colors.glassFillStrong }]}>
-          <Text style={[styles.questionText, { color: colors.ink }]}>{question.text}</Text>
+          <RichText text={question.text} style={[styles.questionText, { color: colors.ink }]} />
+          <QuestionImages images={question.images} slot="QUESTION" />
         </View>
 
         <View style={styles.optionsList}>
@@ -101,14 +134,23 @@ export default function CbtActiveQuestionScreen() {
             return (
               <Pressable
                 key={index}
-                style={[styles.optionRow, { backgroundColor: colors.glassFill }, isSelected && { backgroundColor: colors.lime }]}
+                style={[
+                  styles.optionRow,
+                  { backgroundColor: colors.glassFill, borderColor: colors.glassBorder, borderWidth: 1.5 },
+                  // Selected = lime outline + tint (readable in both themes), not a lime fill
+                  // that put light text on lime in dark mode (1.16:1).
+                  isSelected && { backgroundColor: colors.selectedFill, borderColor: colors.selectedBorder },
+                ]}
                 onPress={() => selectAnswer(index)}
               >
                 <View style={[styles.optionLetter, { backgroundColor: colors.glassFillStrong }, isSelected && styles.optionLetterSelected]}>
                   <Text style={[styles.optionLetterLabel, { color: colors.ink }, isSelected && styles.optionLetterLabelSelected]}>{OPTION_LETTERS[index]}</Text>
                 </View>
-                <Text style={[styles.optionText, { color: colors.ink }]}>{option}</Text>
-                {isSelected && <Check size={16} color="#173404" strokeWidth={2.5} />}
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.optionText, { color: colors.ink }]}>{option}</Text>
+                  <QuestionImages images={question.images} slot={OPTION_SLOTS[index]} compact />
+                </View>
+                {isSelected && <Check size={16} color={colors.onSelected} strokeWidth={2.5} />}
               </Pressable>
             );
           })}
@@ -123,8 +165,8 @@ export default function CbtActiveQuestionScreen() {
         >
           <Text style={[styles.navBtnPrevLabel, { color: colors.ink }]}>‹ Previous</Text>
         </Pressable>
-        <Pressable style={[styles.navBtn, { backgroundColor: colors.lime }]} onPress={handleNext}>
-          <Text style={styles.navBtnNextLabel}>{isLast ? 'Submit' : 'Next ›'}</Text>
+        <Pressable style={[styles.navBtn, { backgroundColor: colors.lime }]} onPress={handleNext} disabled={submitting}>
+          <Text style={styles.navBtnNextLabel}>{submitting ? 'Submitting…' : isLast ? 'Submit' : 'Next ›'}</Text>
         </Pressable>
       </View>
 
@@ -165,6 +207,7 @@ const styles = StyleSheet.create({
   topbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   progressLabel: { fontSize: 14, fontFamily: 'Manrope_800ExtraBold' },
+  calcBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.55)' },
   timerChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(159,203,46,0.35)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14 },
   timerChipLabel: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
   progressTrack: { height: 3, backgroundColor: 'rgba(43,46,35,0.1)', marginHorizontal: 20, borderRadius: 2, overflow: 'hidden', marginBottom: 14 },
@@ -180,7 +223,7 @@ const styles = StyleSheet.create({
   optionLetterSelected: { backgroundColor: 'rgba(255,255,255,0.6)' },
   optionLetterLabel: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold' },
   optionLetterLabelSelected: { color: '#173404' },
-  optionText: { flex: 1, fontSize: 14, fontFamily: 'Manrope_600SemiBold' },
+  optionText: { fontSize: 14, fontFamily: 'Manrope_600SemiBold' },
   navRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12 },
   navBtn: { flex: 1, borderRadius: 16, paddingVertical: 15, alignItems: 'center' },
   navBtnPrevLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold' },

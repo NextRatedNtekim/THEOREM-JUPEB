@@ -1,75 +1,98 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useAuth } from './AuthContext';
+import { getMe, type Me } from '../services/account';
 
 /**
- * Premium entitlement store. MOCK/in-memory only — per PRD section 13
- * and the roadmap doc, real entitlement must be verified server-side
- * (Supabase Edge Function + Paystack webhook), never trusted from a
- * local flag. activatePremium/resetPremium remain purely local mocks,
- * exactly as before.
+ * Premium entitlement — REAL, and decided by the CMS.
  *
- * `syncFromServer` is new: it's a one-way hydration from the
- * `profiles.is_premium` column (see supabase/migrations/0001_init.sql)
- * so that if that flag is ever flipped server-side — for now only
- * manually in the Supabase dashboard, later by a real Paystack webhook
- * — the badge reflects it without needing the mock purchase flow.
- * It never overrides a local mock activation, and it's a no-op once
- * the value it already has matches, so it's safe to call on every
- * profile load.
+ * Premium is granted only by the verified Paystack webhook (or manually by
+ * an admin) and read from `GET /api/mobile/me`. The app never flips a
+ * local flag: the old `activatePremium()` / `resetPremium()` mocks are
+ * gone, because a client-side flag is exactly what must NOT be trusted.
+ * (The CMS independently enforces premium on every locked section, so
+ * even a tampered client can't unlock content.)
+ *
+ * `refresh()` re-reads the status — call it after a checkout returns.
  */
+export const PREMIUM_PRICE_NGN = 4000;
+export const PREMIUM_DURATION_MONTHS = 9;
+
+export type Payment = { reference: string; amountKobo: number; createdAt: string };
+
 type PremiumContextValue = {
+  loading: boolean;
+  /** Set when the status couldn't be loaded; isPremium is then false. */
+  error: string | null;
   isPremium: boolean;
-  activatedAt: Date | null;
+  /** When access ends (null if never premium). */
   expiresAt: Date | null;
+  /** When premium was last granted/extended. */
+  activatedAt: Date | null;
+  /** Amount of the most recent confirmed payment, in naira. */
   amountPaid: number;
-  activatePremium: () => void;
-  resetPremium: () => void;
-  syncFromServer: (isPremiumOnServer: boolean) => void;
+  payments: Payment[];
+  refresh: () => Promise<Me | null>;
 };
 
 const PremiumContext = createContext<PremiumContextValue | null>(null);
 
-const PREMIUM_PRICE_NGN = 4000;
-const PREMIUM_DURATION_MONTHS = 9;
+type ServerStatus = Me & { grantedAt?: string | null; payments?: Payment[] };
 
 export function PremiumProvider({ children }: { children: React.ReactNode }) {
-  const [isPremium, setIsPremium] = useState(false);
-  const [activatedAt, setActivatedAt] = useState<Date | null>(null);
-  const [expiresAt, setExpiresAt] = useState<Date | null>(null);
-  const lastServerValue = useRef<boolean | null>(null);
+  const { user, status } = useAuth();
+  const [data, setData] = useState<ServerStatus | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const requestId = useRef(0);
 
-  const activatePremium = useCallback(() => {
-    const now = new Date();
-    const expiry = new Date();
-    expiry.setMonth(expiry.getMonth() + PREMIUM_DURATION_MONTHS);
-    setActivatedAt(now);
-    setExpiresAt(expiry);
-    setIsPremium(true);
-  }, []);
-
-  const resetPremium = useCallback(() => {
-    setIsPremium(false);
-    setActivatedAt(null);
-    setExpiresAt(null);
-  }, []);
-
-  const syncFromServer = useCallback((isPremiumOnServer: boolean) => {
-    if (lastServerValue.current === isPremiumOnServer) return;
-    lastServerValue.current = isPremiumOnServer;
-    if (isPremiumOnServer) {
-      setIsPremium(true);
-      // No expiry data comes from the DB yet (is_premium is a plain
-      // boolean) — leave expiresAt unset rather than fabricate a date.
-    } else {
-      setIsPremium(false);
-      setActivatedAt(null);
-      setExpiresAt(null);
+  const refresh = useCallback(async (): Promise<Me | null> => {
+    if (!user) {
+      setData(null);
+      return null;
     }
-  }, []);
+    const mine = ++requestId.current;
+    setLoading(true);
+    try {
+      const me = (await getMe()) as ServerStatus;
+      if (mine !== requestId.current) return null; // a newer request (or sign-out) superseded this one
+      setData(me);
+      setError(null);
+      return me;
+    } catch {
+      if (mine === requestId.current) setError('Could not check your subscription.');
+      return null;
+    } finally {
+      if (mine === requestId.current) setLoading(false);
+    }
+  }, [user]);
 
-  const value = useMemo(
-    () => ({ isPremium, activatedAt, expiresAt, amountPaid: PREMIUM_PRICE_NGN, activatePremium, resetPremium, syncFromServer }),
-    [isPremium, activatedAt, expiresAt, activatePremium, resetPremium, syncFromServer]
-  );
+  useEffect(() => {
+    if (status === 'loading') return;
+    if (!user) {
+      requestId.current++; // drop any in-flight response for the previous account
+      setData(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, user?.id]);
+
+  const value = useMemo<PremiumContextValue>(() => {
+    const expiresAt = data?.premiumUntil ? new Date(data.premiumUntil) : null;
+    const payments = data?.payments ?? [];
+    return {
+      loading,
+      error,
+      isPremium: data?.isPremium ?? false,
+      expiresAt,
+      activatedAt: data?.grantedAt ? new Date(data.grantedAt) : null,
+      amountPaid: payments[0] ? payments[0].amountKobo / 100 : PREMIUM_PRICE_NGN,
+      payments,
+      refresh,
+    };
+  }, [data, loading, error, refresh]);
 
   return <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>;
 }

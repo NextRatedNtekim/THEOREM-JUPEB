@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import * as WebBrowser from 'expo-web-browser';
 import { View, Text, Pressable, StyleSheet, Animated, Easing } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Lock, ShieldCheck } from 'lucide-react-native';
@@ -6,6 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
+import { PREMIUM_PRICE_NGN, usePremium } from '../../store/PremiumContext';
+import { startPremiumCheckout } from '../../services/account';
+import { setLastCheckout } from '../../lib/checkout';
+import { errorMessage } from '../../lib/api';
+
+// After the checkout page closes, Paystack's webhook usually reaches the
+// CMS within seconds. Poll for it this long before calling it "delayed".
+const POLL_INTERVAL_MS = 3000;
+const POLL_MAX_ATTEMPTS = 10;
 
 const RING_RADIUS = 46;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -13,6 +23,8 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 export default function PaymentProcessingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { refresh } = usePremium();
+  const cancelled = useRef(false);
   const rotation = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0.9)).current;
 
@@ -31,9 +43,39 @@ export default function PaymentProcessingScreen() {
 
   const spin = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
-  const handlePaystackResponse = (outcome: 'success' | 'failed' | 'delayed') => {
-    router.replace(`/premium/${outcome}` as any);
-  };
+  // The real payment flow:
+  //  1. ask the CMS to start a Paystack transaction (it tags it with this
+  //     student's id so the webhook knows who paid),
+  //  2. open Paystack's hosted checkout,
+  //  3. when it closes, poll the CMS until the webhook has granted premium.
+  // Premium is never granted by this screen — only confirmed by the server.
+  useEffect(() => {
+    cancelled.current = false;
+    (async () => {
+      try {
+        const checkout = await startPremiumCheckout();
+        setLastCheckout(checkout.reference);
+        await WebBrowser.openBrowserAsync(checkout.authorizationUrl);
+        for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
+          if (cancelled.current) return;
+          const me = await refresh();
+          if (me?.isPremium) {
+            router.replace('/premium/success');
+            return;
+          }
+          await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+        }
+        if (!cancelled.current) router.replace('/premium/delayed');
+      } catch (e) {
+        if (cancelled.current) return;
+        router.replace({ pathname: '/premium/failed', params: { message: errorMessage(e, 'We could not start the payment.') } });
+      }
+    })();
+    return () => {
+      cancelled.current = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <View style={styles.root}>
@@ -54,27 +96,13 @@ export default function PaymentProcessingScreen() {
         </View>
 
         <Text style={styles.title}>Connecting to Paystack</Text>
-        <Text style={styles.subtitle}>Hang tight — we're redirecting you to a secure Paystack checkout to complete your ₦4,000 payment.</Text>
+        <Text style={styles.subtitle}>{`Hang tight — we're opening a secure Paystack checkout to complete your ₦${PREMIUM_PRICE_NGN.toLocaleString()} payment. Come back here once you've paid.`}</Text>
 
         <View style={styles.encryptionChip}>
           <ShieldCheck size={13} color="rgba(255,255,255,0.7)" strokeWidth={2} />
           <Text style={styles.encryptionText}>256-bit encrypted checkout</Text>
         </View>
 
-        <View style={styles.demoBlock}>
-          <Text style={styles.demoLabel}>Demo — pick an outcome (no real Paystack call yet)</Text>
-          <View style={styles.demoRow}>
-            <Pressable style={[styles.demoBtn, { backgroundColor: 'rgba(159,203,46,0.25)' }]} onPress={() => handlePaystackResponse('success')}>
-              <Text style={styles.demoBtnLabel}>Success</Text>
-            </Pressable>
-            <Pressable style={[styles.demoBtn, { backgroundColor: 'rgba(226,75,74,0.25)' }]} onPress={() => handlePaystackResponse('failed')}>
-              <Text style={styles.demoBtnLabel}>Failed</Text>
-            </Pressable>
-            <Pressable style={[styles.demoBtn, { backgroundColor: 'rgba(227,178,60,0.25)' }]} onPress={() => handlePaystackResponse('delayed')}>
-              <Text style={styles.demoBtnLabel}>Delayed</Text>
-            </Pressable>
-          </View>
-        </View>
       </View>
 
       <Pressable style={[styles.cancelBtn, { paddingBottom: insets.bottom + 20 }]} onPress={() => (router.canGoBack() ? router.back() : router.replace('/premium/upgrade'))}>

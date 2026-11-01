@@ -2,16 +2,18 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useEf
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import type { AcademicCategory, ProfileRow } from '../lib/database.types';
-import { COMBINATION_SUBJECT_COUNT } from '../lib/session';
-
-export { COMBINATION_SUBJECT_COUNT };
+import { useCombination } from './CombinationContext';
 
 /**
- * Backed by the `profiles` table (see supabase/migrations/0001_init.sql).
- * Loads once a session exists, and every setter writes straight through
- * to Supabase (optimistic locally, rolled back on failure) so Profile
- * screens are always reading real persisted data rather than local
- * temporary state.
+ * Name and avatar come from the `profiles` table in Supabase (see
+ * supabase/migrations/0001_init.sql); setters write straight through
+ * (optimistic locally, rolled back on failure).
+ *
+ * CHANGED: track, university and subjects no longer live in `profiles`.
+ * They come from the student's locked combination in the CMS (see
+ * CombinationContext) — `track`/`university`/`subjectIds`/`isComplete` keep
+ * their old names so existing screens didn't change, but they are
+ * read-only here: the only way to change them is an admin-approved request.
  */
 type StudentProfileContextValue = {
   loading: boolean;
@@ -23,10 +25,8 @@ type StudentProfileContextValue = {
   subjectIds: string[];
   isPremium: boolean;
   isAdmin: boolean;
+  /** True once the student has a (locked) combination. */
   isComplete: boolean;
-  setTrack: (track: AcademicCategory) => Promise<void>;
-  setUniversity: (university: string) => Promise<void>;
-  setSubjectIds: (ids: string[]) => Promise<void>;
   setDisplayName: (name: string) => Promise<void>;
   setAvatarUrl: (url: string | null) => Promise<void>;
   refresh: () => Promise<void>;
@@ -37,6 +37,7 @@ const StudentProfileContext = createContext<StudentProfileContextValue | null>(n
 
 export function StudentProfileProvider({ children }: { children: React.ReactNode }) {
   const { user, status } = useAuth();
+  const { state: combinationState, loading: combinationLoading, error: combinationError } = useCombination();
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -103,9 +104,6 @@ export function StudentProfileProvider({ children }: { children: React.ReactNode
     [user, profile]
   );
 
-  const setTrack = useCallback((track: AcademicCategory) => updateProfile({ academic_category: track }), [updateProfile]);
-  const setUniversity = useCallback((university: string) => updateProfile({ university }), [updateProfile]);
-  const setSubjectIds = useCallback((ids: string[]) => updateProfile({ subject_ids: ids }), [updateProfile]);
   const setDisplayName = useCallback((name: string) => updateProfile({ display_name: name }), [updateProfile]);
   const setAvatarUrl = useCallback((url: string | null) => updateProfile({ avatar_url: url }), [updateProfile]);
 
@@ -113,31 +111,28 @@ export function StudentProfileProvider({ children }: { children: React.ReactNode
     setProfile(null);
   }, []);
 
-  const subjectIds = profile?.subject_ids ?? [];
-  const isComplete =
-    !!profile?.academic_category && !!profile?.university && subjectIds.length === COMBINATION_SUBJECT_COUNT;
+  const combination = combinationState?.combination ?? null;
+  const subjectIds = useMemo(() => combination?.subjects.map((s) => s.id) ?? [], [combination]);
+  const isComplete = combination !== null;
 
   const value = useMemo<StudentProfileContextValue>(
     () => ({
-      loading,
-      error,
+      loading: loading || combinationLoading,
+      error: error ?? combinationError,
       displayName: profile?.display_name ?? null,
       avatarUrl: profile?.avatar_url ?? null,
-      track: profile?.academic_category ?? null,
-      university: profile?.university ?? null,
+      track: (combination?.track.key as AcademicCategory | undefined) ?? null,
+      university: combination?.university.name ?? null,
       subjectIds,
       isPremium: profile?.is_premium ?? false,
       isAdmin: profile?.is_admin ?? false,
       isComplete,
-      setTrack,
-      setUniversity,
-      setSubjectIds,
       setDisplayName,
       setAvatarUrl,
       refresh: fetchProfile,
       reset,
     }),
-    [loading, error, profile, subjectIds, isComplete, setTrack, setUniversity, setSubjectIds, setDisplayName, setAvatarUrl, fetchProfile, reset]
+    [loading, combinationLoading, error, combinationError, profile, combination, subjectIds, isComplete, setDisplayName, setAvatarUrl, fetchProfile, reset]
   );
 
   return <StudentProfileContext.Provider value={value}>{children}</StudentProfileContext.Provider>;

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "831033945883",
+    "project_id": "theorem-6a2d6",
+    "storage_bucket": "theorem-6a2d6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:831033945883:android:37385c31c3f6ca929d6dbe",
+        "android_client_info": {
+          "package_name": "com.theorem.jupeb"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWYaMG7p8EaXlWX5bTqIdIl0SqEjrxDCU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

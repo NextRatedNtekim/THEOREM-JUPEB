@@ -1,40 +1,43 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, Linking, Modal } from 'react-native';
-import { Camera, PlayCircle, AtSign, MessageCircle, Building2, ChevronRight, Music2, Check, Send } from 'lucide-react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, Linking } from 'react-native';
+import { Camera, PlayCircle, AtSign, MessageCircle, Building2, ChevronRight, Music2, Send } from 'lucide-react-native';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
 import { useTheme } from '../../store/ThemeContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
-import { MOCK_UNIVERSITIES } from '../../data/mockUniversities';
 
 /**
- * Real values wired: X, YouTube, WhatsApp channel, Telegram, and the
- * user's own university (was previously always defaulting to
- * MOCK_UNIVERSITIES[0] regardless of who was signed in — fixed).
- * Still PLACEHOLDER: Instagram handle, TikTok handle, WhatsApp GROUP
- * invite link (only got a "channel" link), the switcher's university
- * list (still the same 4-entry mock list pending a real list).
+ * Links come from real accounts only. X, YouTube and Telegram are the
+ * client's confirmed accounts. Instagram, TikTok and the WhatsApp GROUP
+ * invite were placeholders pointing at dead "TODO" URLs, so they now come
+ * from environment variables (EXPO_PUBLIC_INSTAGRAM_URL,
+ * EXPO_PUBLIC_TIKTOK_URL, EXPO_PUBLIC_WHATSAPP_GROUP_URL) and are HIDDEN
+ * until set — see .env.example.
  *
  * lucide-react-native v1 removed brand/logo icons — generic stand-ins:
  * Camera (Instagram), PlayCircle (YouTube), AtSign (X), Send (Telegram),
  * Music2 (TikTok).
  */
+const instagramUrl = process.env.EXPO_PUBLIC_INSTAGRAM_URL?.trim();
+const tiktokUrl = process.env.EXPO_PUBLIC_TIKTOK_URL?.trim();
+const whatsappGroupUrl = process.env.EXPO_PUBLIC_WHATSAPP_GROUP_URL?.trim();
+
 const SOCIAL_LINKS = [
-  { key: 'instagram', icon: Camera, label: 'Instagram', handle: '@theorem_academia', url: 'https://instagram.com/TODO_HANDLE' },
+  ...(instagramUrl ? [{ key: 'instagram', icon: Camera, label: 'Instagram', handle: instagramUrl.replace(/^https?:\/\/(www\.)?instagram\.com\//, '@').replace(/\/$/, ''), url: instagramUrl }] : []),
   { key: 'x', icon: AtSign, label: 'X (Twitter)', handle: '@TheoremAcademia', url: 'https://x.com/TheoremAcademia' },
   { key: 'youtube', icon: PlayCircle, label: 'YouTube', handle: '@TheoremAcademia', url: 'https://www.youtube.com/@TheoremAcademia' },
   { key: 'telegram', icon: Send, label: 'Telegram', handle: 'theoremacademia', url: 'https://t.me/theoremacademia' },
-  { key: 'tiktok', icon: Music2, label: 'TikTok', handle: 'Theorem Academia', url: 'https://tiktok.com/@TODO_HANDLE' },
+  ...(tiktokUrl ? [{ key: 'tiktok', icon: Music2, label: 'TikTok', handle: 'TikTok', url: tiktokUrl }] : []),
 ];
 
 export default function CommunityScreen() {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { university: realUniversity } = useStudentProfile();
-  const [university, setUniversity] = useState(realUniversity ?? MOCK_UNIVERSITIES[0]);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
-  const modalBg = scheme === 'dark' ? '#1F231A' : '#fff';
+  // The university is part of the student's locked combination (changes go
+  // through an admin-approved request on the Subject combination screen).
+  const university = realUniversity ?? '—';
 
   return (
     <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
@@ -51,13 +54,11 @@ export default function CommunityScreen() {
               <Text style={styles.uniLabel}>Your university</Text>
               <Text style={styles.uniName}>{university}</Text>
             </View>
-            <Pressable style={styles.changeBtn} onPress={() => setSwitcherOpen(true)}>
-              <Text style={styles.changeBtnLabel}>Change</Text>
-            </Pressable>
           </View>
         </GlassSurface>
 
         <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>JOIN OUR COMMUNITY</Text>
+        {whatsappGroupUrl && (
         <GlassSurface borderRadius={18} style={{ marginBottom: 10 }}>
           <View style={styles.joinRow}>
             <View style={[styles.joinIcon, { backgroundColor: 'rgba(110,154,44,0.28)' }]}>
@@ -67,11 +68,12 @@ export default function CommunityScreen() {
               <Text style={[styles.joinTitle, { color: colors.ink }]}>Official WhatsApp group</Text>
               <Text style={[styles.joinSub, { color: colors.inkSoft }]}>Connect with students in your university</Text>
             </View>
-            <Pressable style={[styles.joinBtn, { backgroundColor: colors.lime }]} onPress={() => Linking.openURL('https://chat.whatsapp.com/TODO_GROUP_INVITE')}>
+            <Pressable style={[styles.joinBtn, { backgroundColor: colors.lime }]} onPress={() => Linking.openURL(whatsappGroupUrl!)}>
               <Text style={styles.joinBtnLabel}>Join</Text>
             </Pressable>
           </View>
         </GlassSurface>
+        )}
         <GlassSurface borderRadius={18} style={{ marginBottom: 20 }}>
           <View style={styles.joinRow}>
             <View style={[styles.joinIcon, { backgroundColor: 'rgba(110,154,44,0.28)' }]}>
@@ -107,19 +109,6 @@ export default function CommunityScreen() {
 
       <StaticGlassTabBar active="profile" />
 
-      <Modal visible={switcherOpen} transparent animationType="fade" onRequestClose={() => setSwitcherOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setSwitcherOpen(false)}>
-          <View style={[styles.modalSheet, { backgroundColor: modalBg }]}>
-            <Text style={[styles.modalTitle, { color: colors.ink }]}>Choose university</Text>
-            {MOCK_UNIVERSITIES.map((u) => (
-              <Pressable key={u} style={styles.modalRow} onPress={() => { setUniversity(u); setSwitcherOpen(false); }}>
-                <Text style={[styles.modalRowLabel, { color: colors.ink }]}>{u}</Text>
-                {u === university && <Check size={16} color={colors.forest1} strokeWidth={2.5} />}
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
     </View>
   );
 }

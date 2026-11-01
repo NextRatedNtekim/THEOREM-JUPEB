@@ -1,33 +1,37 @@
-import React, { useState } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Building2, Check, ChevronLeft } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
-import { useStudentProfile } from '../../store/StudentProfileContext';
-import { MOCK_UNIVERSITIES } from '../../data/mockUniversities';
+import { useCombination } from '../../store/CombinationContext';
+import { getSetupOptions } from '../../services/setup';
+import { useAsync } from '../../hooks/useAsync';
+import { EmptyState, ErrorState, LoadingState } from '../../components/ui/AsyncState';
 
+/** Step 2. The university list is managed by admins in the CMS (it was a fixed list of 4 in the app). */
 export default function UniversitySelectionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { university, setUniversity } = useStudentProfile();
-  const [selected, setSelected] = useState<string | null>(university);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { draft, setDraftUniversity } = useCombination();
+  const { data, loading, error, reload } = useAsync(() => getSetupOptions(), []);
+  const [selectedId, setSelectedId] = useState<string | null>(draft.university?.id ?? null);
 
-  const handleContinue = async () => {
-    if (!selected || saving) return;
-    setSaving(true);
-    setSaveError(null);
-    try {
-      await setUniversity(selected);
-      router.push('/combination/subjects');
-    } catch {
-      setSaveError('Could not save your university. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+  // Arrived here without choosing a track (e.g. the app was restarted mid-setup).
+  const hasTrack = Boolean(draft.track);
+  useEffect(() => {
+    if (!hasTrack) router.replace('/combination/track');
+  }, [hasTrack, router]);
+  if (!hasTrack) return null;
+
+  const universities = data?.universities ?? [];
+
+  const handleContinue = () => {
+    const chosen = universities.find((u) => u.id === selectedId);
+    if (!chosen) return;
+    setDraftUniversity(chosen);
+    router.push('/combination/subjects');
   };
 
   return (
@@ -41,30 +45,33 @@ export default function UniversitySelectionScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <FlatList
-        data={MOCK_UNIVERSITIES}
-        keyExtractor={(u) => u}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => {
-          const isSelected = item === selected;
-          return (
-            <Pressable style={[styles.row, isSelected && styles.rowSelected]} onPress={() => setSelected(item)}>
-              <Building2 size={19} color={GlassColors.forest1} strokeWidth={2} />
-              <Text style={styles.rowLabel}>{item}</Text>
-              {isSelected && <Check size={16} color={GlassColors.forest1} strokeWidth={2.5} />}
-            </Pressable>
-          );
-        }}
-      />
+      {loading ? (
+        <LoadingState />
+      ) : error ? (
+        <ErrorState message={error} onRetry={reload} />
+      ) : universities.length === 0 ? (
+        <EmptyState title="No universities yet" message="Universities will appear here once they are added." />
+      ) : (
+        <FlatList
+          data={universities}
+          keyExtractor={(u) => u.id}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => {
+            const isSelected = item.id === selectedId;
+            return (
+              <Pressable style={[styles.row, isSelected && styles.rowSelected]} onPress={() => setSelectedId(item.id)}>
+                <Building2 size={19} color={GlassColors.forest1} strokeWidth={2} />
+                <Text style={styles.rowLabel}>{item.name}</Text>
+                {isSelected && <Check size={16} color={GlassColors.forest1} strokeWidth={2.5} />}
+              </Pressable>
+            );
+          }}
+        />
+      )}
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
-        <Pressable
-          style={[styles.ctaBtn, (!selected || saving) && { opacity: 0.5 }]}
-          disabled={!selected || saving}
-          onPress={handleContinue}
-        >
-          {saving ? <ActivityIndicator color="#173404" /> : <Text style={styles.ctaLabel}>Continue</Text>}
+        <Pressable style={[styles.ctaBtn, !selectedId && { opacity: 0.5 }]} disabled={!selectedId} onPress={handleContinue}>
+          <Text style={styles.ctaLabel}>Continue</Text>
         </Pressable>
       </View>
     </View>

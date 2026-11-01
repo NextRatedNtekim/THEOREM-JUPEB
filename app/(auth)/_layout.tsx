@@ -2,11 +2,9 @@ import React from 'react';
 import { Stack } from 'expo-router';
 
 /**
- * Switched to email + password auth (confirmed): Log In / Sign Up /
- * Forgot Password are now the real flow, backed by Supabase Auth.
- * The old Email OTP screens are retired. Google stays visible on
- * welcome.tsx but isn't wired to a real OAuth provider yet — see
- * AuthContext.signInWithGoogle.
+ * Email + password auth and Google sign-in, backed by Supabase Auth.
+ * `reset-password` is the deep-link target of the password-reset email
+ * (theorem://reset-password?code=…) and was missing from this stack.
  */
 export default function AuthLayout() {
   return (
@@ -15,6 +13,7 @@ export default function AuthLayout() {
       <Stack.Screen name="login" />
       <Stack.Screen name="signup" />
       <Stack.Screen name="forgot-password" />
+      <Stack.Screen name="reset-password" />
     </Stack>
   );
 }

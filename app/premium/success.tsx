@@ -5,17 +5,19 @@ import { Check } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
-import { usePremium } from '../../store/PremiumContext';
+import { usePremium, PREMIUM_DURATION_MONTHS } from '../../store/PremiumContext';
 
 export default function PaymentSuccessScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { activatePremium, expiresAt, amountPaid } = usePremium();
+  const { refresh, expiresAt, amountPaid } = usePremium();
   const scale = useRef(new Animated.Value(0.6)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    activatePremium();
+    // Premium was already confirmed by the server before landing here;
+    // this just makes sure the receipt shows the latest expiry date.
+    refresh();
     Animated.parallel([
       Animated.timing(opacity, { toValue: 1, duration: 350, useNativeDriver: true }),
       Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }),
@@ -36,7 +38,7 @@ export default function PaymentSuccessScreen() {
 
         <View style={styles.receiptCard}>
           <ReceiptRow label="Amount paid" value={`₦${amountPaid.toLocaleString()}`} />
-          <ReceiptRow label="Plan" value="Premium — 9 months" bold />
+          <ReceiptRow label="Plan" value={`Premium — ${PREMIUM_DURATION_MONTHS} months`} bold />
           <ReceiptRow label="Valid until" value={expiryLabel} bold />
           <ReceiptRow label="Status" value="Active" valueColor={GlassColors.lime} last />
         </View>

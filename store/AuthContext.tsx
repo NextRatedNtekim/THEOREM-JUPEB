@@ -3,6 +3,9 @@ import type { Session, User } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { supabase } from '../lib/supabase';
+import { clearContentCache } from '../services/content';
+import { registerForPush, unregisterPush } from '../lib/push';
+import { clearAllSecureNotes } from '../lib/secureNotes';
 
 // Required once per app, at module scope, per expo-web-browser's own
 // docs — it lets a pending openAuthSessionAsync() call resolve
@@ -39,7 +42,9 @@ type AuthContextValue = {
   ) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error: string | null }>;
   sendPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  updatePassword: (newPassword: string) => Promise<{ error: string | null }>;
   signInWithGoogle: () => Promise<{ error: string | null }>;
+  /** Signs out of this device and wipes everything cached for the account. */
   signOut: () => Promise<void>;
 };
 
@@ -86,6 +91,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const userId = session?.user?.id ?? null;
+  useEffect(() => {
+    if (userId) registerForPush();
+  }, [userId]);
+
   const signUpWithEmail = useCallback(async (email: string, password: string) => {
     setError(null);
     const { data, error: signUpError } = await supabase.auth.signUp({ email, password });
@@ -114,7 +124,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const sendPasswordReset = useCallback(async (email: string) => {
     setError(null);
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email);
+    // FIX: without redirectTo the reset email linked to the Supabase site
+    // URL, so the in-app Reset Password screen could never be reached.
+    // Must be listed under Authentication → URL Configuration → Redirect URLs.
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: Linking.createURL('reset-password'),
+    });
     if (resetError) {
       const message = friendlyAuthError(resetError.message);
       setError(message);
@@ -173,8 +188,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // FIX: reset-password.tsx called updatePassword() but AuthContext never
+  // exposed it (a compile error, and the screen could not finish).
+  const updatePassword = useCallback(async (newPassword: string) => {
+    setError(null);
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) {
+      const message = friendlyAuthError(updateError.message);
+      setError(message);
+      return { error: message };
+    }
+    return { error: null };
+  }, []);
+
+  /**
+   * Functional sign-out. Order matters:
+   *  1. detach this device from push notifications (needs the live token),
+   *  2. drop the cached CMS content (it carries this student's lock flags),
+   *  3. end the Supabase session; if that fails (offline), still clear the
+   *     local session so the student is never stuck "signed in" on a
+   *     device they meant to sign out of.
+   * Every per-user store resets when `user` becomes null, and the root
+   * AuthGate (app/_layout.tsx) sends the student back to the welcome
+   * screen — so this works from any screen, and also when a session
+   * expires on its own.
+   */
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    setError(null);
+    await unregisterPush();
+    clearContentCache();
+    // Downloaded study notes belong to the signed-in account: remove them so the next
+    // person to use this phone (or a lapsed subscriber) can't read them.
+    await clearAllSecureNotes();
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) await supabase.auth.signOut({ scope: 'local' });
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -188,10 +235,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signUpWithEmail,
       signInWithEmail,
       sendPasswordReset,
+      updatePassword,
       signInWithGoogle,
       signOut,
     }),
-    [status, session, error, signUpWithEmail, signInWithEmail, sendPasswordReset, signInWithGoogle, signOut]
+    [status, session, error, signUpWithEmail, signInWithEmail, sendPasswordReset, updatePassword, signInWithGoogle, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

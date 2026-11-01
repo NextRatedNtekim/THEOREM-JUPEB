@@ -1,56 +1,70 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
-import { Search, FileText, Download, Library } from 'lucide-react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, RefreshControl } from 'react-native';
+import { useRouter } from 'expo-router';
+import { FileText, Lock } from 'lucide-react-native';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { StaticGlassTabBar } from '../../components/ui/StaticGlassTabBar';
+import { EmptyState, ErrorState, LoadingState } from '../../components/ui/AsyncState';
 import { useTheme } from '../../store/ThemeContext';
-import { getSubjects } from '../../services/content';
 import { useStudentProfile } from '../../store/StudentProfileContext';
-import type { Subject } from '../../data/mockSubjects';
+import { useSubjects } from '../../hooks/useSubjects';
+import { resolveSubjects } from '../../services/content';
 
+/**
+ * Course outline — the REAL approved outline, as the CMS holds it:
+ * Subject → Section (CHE 001 — General Chemistry I) → Topics.
+ *
+ * (It used to show a fixed "Full course outline (PDF)" row and a topic
+ * list from bundled sample data; the PDF buttons did nothing. The outline
+ * is now exactly the sections and topics admins maintain in the CMS.)
+ */
 export default function CourseOutlineScreen() {
+  const router = useRouter();
   const { colors } = useTheme();
-  const { subjectIds: chosenSubjectIds } = useStudentProfile();
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activeSubjectId, setActiveSubjectId] = useState<string | null>(null);
+  const { subjectIds } = useStudentProfile();
+  const { subjects, loading, error, reload } = useSubjects();
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
-    getSubjects().then((data) => {
-      setSubjects(data);
-      setActiveSubjectId(chosenSubjectIds[0] ?? data[0]?.id ?? null);
-      setLoading(false);
-    });
-  }, []);
+    if (activeId || subjects.length === 0) return;
+    const mine = resolveSubjects(subjectIds, subjects)[0];
+    setActiveId((mine ?? subjects[0]).id);
+  }, [subjects, subjectIds, activeId]);
 
-  const activeSubject = subjects.find((s) => s.id === activeSubjectId);
+  const active = subjects.find((s) => s.id === activeId);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.offWhite }]}>
       <GlassBackground />
-      <GlassTopBar title="Course outline" rightIcon={Search} onRightPress={() => {}} />
+      <GlassTopBar title="Course outline" />
 
-      {loading || !activeSubject ? (
-        <View style={styles.loadingBox}>
-          <ActivityIndicator color={colors.forest1} />
-        </View>
+      {loading && subjects.length === 0 ? (
+        <LoadingState />
+      ) : error && subjects.length === 0 ? (
+        <ErrorState message={error} onRetry={reload} />
+      ) : !active ? (
+        <EmptyState title="No subjects yet" message="The course outline will appear once subjects are added." />
       ) : (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.forest1} />}
+        >
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.subjectScroll}>
             {subjects.map((subject) => {
-              const active = subject.id === activeSubjectId;
+              const isActive = subject.id === activeId;
               return (
-                <Pressable key={subject.id} onPress={() => setActiveSubjectId(subject.id)}>
-                  {active ? (
-                    <View style={[styles.subjectChipActive, { backgroundColor: colors.lime }]}>
-                      <Text style={styles.subjectChipActiveLabel}>{subject.name}</Text>
+                <Pressable key={subject.id} onPress={() => setActiveId(subject.id)}>
+                  {isActive ? (
+                    <View style={[styles.chipActive, { backgroundColor: colors.lime }]}>
+                      <Text style={styles.chipActiveLabel}>{subject.name}</Text>
                     </View>
                   ) : (
                     <GlassSurface borderRadius={16} style={{ marginRight: 10 }}>
-                      <View style={styles.subjectChip}>
-                        <Text style={[styles.subjectChipLabel, { color: colors.inkSoft }]}>{subject.name}</Text>
+                      <View style={styles.chip}>
+                        <Text style={[styles.chipLabel, { color: colors.inkSoft }]}>{subject.name}</Text>
                       </View>
                     </GlassSurface>
                   )}
@@ -59,36 +73,49 @@ export default function CourseOutlineScreen() {
             })}
           </ScrollView>
 
-          <GlassSurface borderRadius={18} gradientColors={['rgba(159,203,46,0.45)', 'rgba(62,90,23,0.3)']} style={{ marginBottom: 10 }}>
+          <GlassSurface borderRadius={18} gradientColors={['rgba(159,203,46,0.45)', 'rgba(62,90,23,0.3)']} style={{ marginBottom: 14 }}>
             <View style={styles.heroRow}>
               <View style={styles.heroIcon}>
                 <FileText size={18} color="#173404" strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.heroTitle}>{activeSubject.name} course outline</Text>
-                <Text style={styles.heroSub}>Complete syllabus & topic breakdown</Text>
+                <Text style={styles.heroTitle}>{active.name} course outline</Text>
+                <Text style={styles.heroSub}>
+                  {active.sections.length} section{active.sections.length === 1 ? '' : 's'} · {active.topics.length} topic{active.topics.length === 1 ? '' : 's'}
+                </Text>
               </View>
             </View>
           </GlassSurface>
 
-          <View style={{ gap: 10 }}>
-            <GlassSurface borderRadius={18}>
-              <Pressable style={styles.row} onPress={() => {}}>
-                <View style={[styles.rowIcon, { backgroundColor: 'rgba(226,75,74,0.2)' }]}>
-                  <Download size={18} color="#a32d2d" strokeWidth={2} />
-                </View>
-                <Text style={[styles.rowLabel, { color: colors.ink }]}>Full course outline (PDF)</Text>
-              </Pressable>
-            </GlassSurface>
-            <GlassSurface borderRadius={18}>
-              <Pressable style={styles.row} onPress={() => {}}>
-                <View style={[styles.rowIcon, { backgroundColor: 'rgba(127,119,221,0.22)' }]}>
-                  <Library size={18} color="#534ab7" strokeWidth={2} />
-                </View>
-                <Text style={[styles.rowLabel, { color: colors.ink }]}>Recommended texts</Text>
-              </Pressable>
-            </GlassSurface>
-          </View>
+          {active.sections.length === 0 ? (
+            <EmptyState title="No sections yet" message="This subject's outline hasn't been published." />
+          ) : (
+            <View style={{ gap: 12 }}>
+              {active.sections.map((section) => (
+                <GlassSurface key={section.id} borderRadius={18}>
+                  <View style={styles.sectionBox}>
+                    <Pressable style={styles.sectionHeader} onPress={() => section.locked && router.push('/premium/upgrade')} disabled={!section.locked}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.sectionCode, { color: colors.forest1 }]}>{section.code}</Text>
+                        <Text style={[styles.sectionTitle, { color: colors.ink }]}>{section.title}</Text>
+                      </View>
+                      {section.locked && <Lock size={15} color={colors.inkSoft} strokeWidth={2} />}
+                    </Pressable>
+                    {section.topics.length === 0 ? (
+                      <Text style={[styles.topicEmpty, { color: colors.inkSoft }]}>No topics added yet.</Text>
+                    ) : (
+                      section.topics.map((topic, i) => (
+                        <View key={topic.id} style={styles.topicRow}>
+                          <Text style={[styles.topicIndex, { color: colors.inkSoft }]}>{i + 1}</Text>
+                          <Text style={[styles.topicName, { color: colors.ink }]}>{topic.name}</Text>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                </GlassSurface>
+              ))}
+            </View>
+          )}
         </ScrollView>
       )}
 
@@ -99,18 +126,22 @@ export default function CourseOutlineScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 130 },
-  subjectScroll: { marginBottom: 18 },
-  subjectChip: { paddingHorizontal: 20, paddingVertical: 11 },
-  subjectChipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', opacity: 0.65 },
-  subjectChipActive: { paddingHorizontal: 20, paddingVertical: 11, borderRadius: 16, marginRight: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
-  subjectChipActiveLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', color: '#173404' },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 130 },
+  subjectScroll: { marginBottom: 16 },
+  chipActive: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, marginRight: 10 },
+  chipActiveLabel: { fontSize: 13, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },
+  chip: { paddingHorizontal: 16, paddingVertical: 10 },
+  chipLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold' },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   heroIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: '#0e1b03' },
-  heroSub: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#173404', opacity: 0.7, marginTop: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 15 },
-  rowIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold' },
+  heroTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', color: '#0e1b03' },
+  heroSub: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#173404', opacity: 0.75, marginTop: 2 },
+  sectionBox: { padding: 16, gap: 8 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
+  sectionCode: { fontSize: 11.5, fontFamily: 'Manrope_800ExtraBold', letterSpacing: 0.4 },
+  sectionTitle: { fontSize: 15, fontFamily: 'Manrope_800ExtraBold', marginTop: 1 },
+  topicRow: { flexDirection: 'row', gap: 10, paddingVertical: 3 },
+  topicIndex: { width: 20, fontSize: 12.5, fontFamily: 'Manrope_700Bold', opacity: 0.6 },
+  topicName: { flex: 1, fontSize: 13.5, fontFamily: 'Manrope_600SemiBold', lineHeight: 19 },
+  topicEmpty: { fontSize: 12.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.6 },
 });

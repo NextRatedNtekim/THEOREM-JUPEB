@@ -24,7 +24,9 @@ export function OtpInput({ length = 6, value, onChange }: Props) {
       {Array.from({ length }).map((_, i) => (
         <TextInput
           key={i}
-          ref={(ref) => (inputs.current[i] = ref)}
+          ref={(ref) => {
+            inputs.current[i] = ref;
+          }}
           value={value[i] ?? ''}
           onChangeText={(t) => handleChange(t, i)}
           onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, i)}

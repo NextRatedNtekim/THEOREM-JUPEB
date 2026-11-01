@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Linking } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { supportWhatsAppUrl } from '../../constants/support';
 import { X, TriangleAlert } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
@@ -8,6 +9,8 @@ import { GlassColors } from '../../constants/glass-colors';
 
 export default function PaymentFailedScreen() {
   const router = useRouter();
+  const { message } = useLocalSearchParams<{ message?: string }>();
+  const supportUrl = supportWhatsAppUrl('Hi, my THEOREM premium payment failed.');
   const insets = useSafeAreaInsets();
 
   return (
@@ -18,7 +21,7 @@ export default function PaymentFailedScreen() {
           <X size={36} color="#E24B4A" strokeWidth={3} />
         </View>
         <Text style={styles.title}>Payment failed</Text>
-        <Text style={styles.subtitle}>Paystack wasn't able to process this payment. You haven't been charged.</Text>
+        <Text style={styles.subtitle}>{message ? `${message} You haven't been charged.` : "The payment couldn't be completed. You haven't been charged."}</Text>
 
         <View style={styles.reasonCard}>
           <TriangleAlert size={16} color="#E24B4A" strokeWidth={2} style={{ marginTop: 1 }} />
@@ -33,9 +36,11 @@ export default function PaymentFailedScreen() {
         <Pressable style={styles.primaryBtn} onPress={() => router.replace('/premium/upgrade')}>
           <Text style={styles.primaryLabel}>Try again</Text>
         </Pressable>
-        <Pressable style={styles.secondaryBtn} onPress={() => Linking.openURL('https://wa.me/TODO_SUPPORT_NUMBER')}>
+        {supportUrl && (
+        <Pressable style={styles.secondaryBtn} onPress={() => Linking.openURL(supportUrl)}>
           <Text style={styles.secondaryLabel}>Chat with support on WhatsApp</Text>
         </Pressable>
+        )}
       </View>
     </View>
   );

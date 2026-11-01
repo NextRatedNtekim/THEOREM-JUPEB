@@ -15,18 +15,30 @@ export const GlassColors = {
   red: '#E24B4A',
   amber: '#E3B23C',
 
-  glassFill: 'rgba(255,255,255,0.42)',
-  glassFillStrong: 'rgba(255,255,255,0.62)',
-  glassBorder: 'rgba(255,255,255,0.55)',
-  glassDarkFill: 'rgba(18,20,15,0.35)',
+  // Surfaces are near-opaque "frosted" fills, NOT see-through glass. On Android
+  // a translucent card with elevation shows its own shadow through itself
+  // (the grey trails/rectangles) and expo-blur does not blur there, so cards
+  // are drawn as a solid-ish fill + hairline border + outside-only shadow.
+  glassFill: 'rgba(255,255,255,0.80)',
+  glassFillStrong: 'rgba(255,255,255,0.94)',
+  glassBorder: 'rgba(255,255,255,0.95)',
+  glassDarkFill: 'rgba(63,72,52,0.96)',
   glassDarkBorder: 'rgba(255,255,255,0.14)',
+  edge: 'rgba(18,20,15,0.07)',
+  shadow: 'rgba(18,20,15,0.10)',
+  onLime: '#12140F',
+  selectedFill: 'rgba(200,242,74,0.85)',
+  selectedBorder: 'rgba(120,160,30,0.55)',
+  onSelected: '#173404',
+  skeleton: 'rgba(18,20,15,0.07)',
+  skeletonShine: 'rgba(255,255,255,0.75)',
 
   screenBgTop: '#F5F7F8',
   screenBgMid: '#EEF2E4',
   screenBgBottom: '#E6ECDA',
 
-  tabBarFill: 'rgba(255,255,255,0.82)',
-  tabBarBorder: 'rgba(255,255,255,0.75)',
+  tabBarFill: 'rgba(255,255,255,0.95)',
+  tabBarBorder: 'rgba(255,255,255,0.95)',
 } as const;
 
 /**
@@ -39,24 +51,36 @@ export const GlassColors = {
 export const GlassColorsDark = {
   ...GlassColors,
   ink: '#F1F4EC',
-  inkSoft: '#B9C2AC',
-  offWhite: '#14170F',
+  inkSoft: '#B4BFA5',
+  offWhite: '#0F120C',
 
-  glassFill: 'rgba(255,255,255,0.07)',
-  glassFillStrong: 'rgba(255,255,255,0.11)',
-  glassBorder: 'rgba(255,255,255,0.09)',
-  glassDarkFill: 'rgba(18,20,15,0.35)',
-  glassDarkBorder: 'rgba(255,255,255,0.04)',
+  // Dark surfaces step LIGHTER with elevation (cards are lighter than the
+  // screen) and carry a visible hairline; text on them is >= 9:1.
+  glassFill: 'rgba(31,36,24,0.96)',
+  glassFillStrong: 'rgba(42,49,33,0.98)',
+  glassBorder: 'rgba(255,255,255,0.14)',
+  glassDarkFill: 'rgba(40,50,28,0.96)',
+  glassDarkBorder: 'rgba(255,255,255,0.16)',
+  edge: 'rgba(255,255,255,0.06)',
+  shadow: 'rgba(0,0,0,0.55)',
+  onLime: '#12140F',
+  // A selected option is a lime OUTLINE + faint lime tint with normal light
+  // text — never light text on a lime fill (that was 1.16:1, invisible).
+  selectedFill: 'rgba(200,242,74,0.16)',
+  selectedBorder: 'rgba(200,242,74,0.9)',
+  onSelected: '#C8F24A',
+  skeleton: 'rgba(255,255,255,0.07)',
+  skeletonShine: 'rgba(255,255,255,0.14)',
 
-  screenBgTop: '#1B1F14',
-  screenBgMid: '#12140F',
-  screenBgBottom: '#171A11',
+  screenBgTop: '#151A10',
+  screenBgMid: '#0F120C',
+  screenBgBottom: '#0B0D08',
 
   // Not given an explicit token in the source mockups' :root block, but
   // present in the compiled .tabbar rule of 01_home_tab_dark.html —
   // copied from there rather than guessed.
-  tabBarFill: 'rgba(255,255,255,0.09)',
-  tabBarBorder: 'rgba(255,255,255,0.1)',
+  tabBarFill: 'rgba(23,27,18,0.98)',
+  tabBarBorder: 'rgba(255,255,255,0.14)',
 } as const;
 
 export function getGlassColors(scheme: 'light' | 'dark') {

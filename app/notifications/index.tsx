@@ -7,8 +7,7 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { useTheme } from '../../store/ThemeContext';
-import { useNotifications } from '../../store/NotificationsContext';
-import type { NotificationCategory, MockNotification } from '../../data/mockNotifications';
+import { useNotifications, type NotificationCategory, type NotificationView } from '../../store/NotificationsContext';
 
 type FilterTab = 'all' | NotificationCategory;
 
@@ -35,9 +34,9 @@ const CATEGORY_TINT: Record<NotificationCategory, { bg: string; fg: string }> = 
 };
 
 /**
- * Matches Screen 25. Tap-to-navigate destinations on each notification
- * are my own reasonable addition (not shown in the mockup, which is
- * static) — see data/mockNotifications.ts `route` field.
+ * Matches Screen 25. The list is the REAL inbox of pushes this device has
+ * received (see store/NotificationsContext.tsx). A notification opens its
+ * `route` (sent in the push's data payload) when it has one.
  */
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -47,13 +46,13 @@ export default function NotificationsScreen() {
   const [filterScrollX, setFilterScrollX] = useState(0);
 
   const filtered = filter === 'all' ? notifications : notifications.filter((n) => n.category === filter);
-  const grouped: Record<string, MockNotification[]> = {};
+  const grouped: Record<string, NotificationView[]> = {};
   filtered.forEach((n) => {
     grouped[n.dayGroup] = grouped[n.dayGroup] ?? [];
     grouped[n.dayGroup].push(n);
   });
 
-  const handlePress = (n: MockNotification) => {
+  const handlePress = (n: NotificationView) => {
     markAsRead(n.id);
     if (n.route) router.push(n.route as any);
   };
@@ -121,7 +120,7 @@ export default function NotificationsScreen() {
         contentContainerStyle={styles.content}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Text style={[styles.emptyText, { color: colors.inkSoft }]}>No notifications in this category.</Text>
+            <Text style={[styles.emptyText, { color: colors.inkSoft }]}>No notifications here yet.</Text>
           </View>
         }
         renderItem={({ item: [day, items] }) => (

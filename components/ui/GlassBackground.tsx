@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { GlassBlobs, GlassColors } from '../../constants/glass-colors';
+import { GlassBlobs, GlassColors, GlassColorsDark } from '../../constants/glass-colors';
 import { Colors } from '../../constants/colors';
 import { useTheme } from '../../store/ThemeContext';
 
@@ -16,10 +16,16 @@ const DarkBlobs = GlassBlobs.map((blob) => ({
   opacity: blob.opacity * 0.6,
 }));
 
-// Same lime/forest blobs as light mode, dimmed slightly to sit correctly
-// against a dark screen background — colors themselves are unchanged
-// per the dark mockups (only ink/background/glass tokens invert).
-const LimeBlobsForDarkScheme = GlassBlobs.map((blob) => ({ ...blob, opacity: blob.opacity * 0.75 }));
+// Dark mode: the bright lime circles of light mode sat behind text and made
+// it unreadable (muted text over them was 2.3:1). In dark they become deep,
+// low-key olive shapes — same layout and brand hue, but quiet enough that
+// light text keeps full contrast on top of them.
+const DARK_BLOB_STYLE: Record<string, { colors: readonly [string, string]; opacity: number }> = {
+  'blob-1': { colors: ['#7A9A33', '#33441A'], opacity: 0.5 },
+  'blob-2': { colors: ['#4C6A22', '#2A3A15'], opacity: 0.2 },
+  'blob-3': { colors: ['#6B8C2A', 'transparent'], opacity: 0.2 },
+};
+const LimeBlobsForDarkScheme = GlassBlobs.map((blob) => ({ ...blob, ...DARK_BLOB_STYLE[blob.key] }));
 
 type Props = { variant?: 'lime' | 'brand' | 'dark' };
 
@@ -34,7 +40,7 @@ export function GlassBackground({ variant = 'lime' }: Props) {
       : variant === 'dark'
       ? (['#12140F', '#0B0D08', '#000000'] as const)
       : isDarkScheme
-      ? (['#1B1F14', '#12140F', '#171A11'] as const)
+      ? ([GlassColorsDark.screenBgTop, GlassColorsDark.screenBgMid, GlassColorsDark.screenBgBottom] as const)
       : ([GlassColors.screenBgTop, GlassColors.screenBgMid, GlassColors.screenBgBottom] as const);
 
   return (

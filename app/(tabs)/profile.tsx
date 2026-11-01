@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, Switch, Alert, ActivityIndicator } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { View, Text, ScrollView, Pressable, StyleSheet, Switch, Alert, ActivityIndicator, Modal, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, Pencil, Crown, FileText, Lock, BellRing, CalendarClock, AlarmClock, Users, LogOut, ChevronRight, GraduationCap, Sun, Moon, SmartphoneNfc, FileStack } from 'lucide-react-native';
+import { Bell, Pencil, Crown, FileText, Lock, BellRing, Users, LogOut, ChevronRight, GraduationCap, Sun, Moon, SmartphoneNfc } from 'lucide-react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
@@ -13,6 +14,7 @@ import { useAuth } from '../../store/AuthContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
 import { useNotifications } from '../../store/NotificationsContext';
 import { useTheme, type ThemePreference } from '../../store/ThemeContext';
+import { registerForPush, unregisterPush } from '../../lib/push';
 
 // Adapts a Material Icons glyph to the {size, color} prop shape
 // SettingsRow/ToggleRow expect from Lucide icons, so Device management
@@ -26,7 +28,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { isPremium, expiresAt, syncFromServer } = usePremium();
+  const { isPremium, expiresAt } = usePremium();
   const { email, signOut } = useAuth();
   const {
     loading: profileLoading,
@@ -34,31 +36,86 @@ export default function ProfileScreen() {
     displayName,
     avatarUrl,
     university,
-    isPremium: isPremiumOnServer,
-    isAdmin,
     setAvatarUrl,
+    setDisplayName,
   } = useStudentProfile();
   const { unreadCount } = useNotifications();
-  const [pushNotifications, setPushNotifications] = useState(true);
-  const [studyReminders, setStudyReminders] = useState(true);
-  const [examCountdown, setExamCountdown] = useState(false);
+  const [pushNotifications, setPushNotifications] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
 
-  // Reflect whatever the DB says for is_premium (e.g. a future Paystack
-  // webhook flipping it) into the local premium UI state — see
-  // PremiumContext for why real entitlement isn't fully wired yet.
+  // The push toggle reflects the REAL OS permission for notifications
+  // (it used to be a switch wired to nothing).
   useEffect(() => {
-    if (!profileLoading) syncFromServer(isPremiumOnServer);
-  }, [profileLoading, isPremiumOnServer, syncFromServer]);
+    Notifications.getPermissionsAsync()
+      .then((p) => setPushNotifications(p.status === 'granted'))
+      .catch(() => {});
+  }, []);
+
+  const handlePushToggle = async (next: boolean) => {
+    setPushNotifications(next);
+    if (next) {
+      await registerForPush();
+      const p = await Notifications.getPermissionsAsync();
+      if (p.status !== 'granted') {
+        setPushNotifications(false);
+        Alert.alert('Notifications are off', 'Allow notifications for THEOREM in your phone settings to receive updates.');
+      }
+    } else {
+      await unregisterPush();
+    }
+  };
 
   const expiryLabel = expiresAt ? expiresAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
   const resolvedName = displayName || (email ? email.split('@')[0] : 'Student');
   const initials = resolvedName.slice(0, 1).toUpperCase();
 
   const handleLogout = () => {
+    if (signingOut) return;
     Alert.alert('Log out', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: async () => { await signOut(); router.replace('/(auth)/welcome'); } },
+      {
+        text: 'Log out',
+        style: 'destructive',
+        onPress: async () => {
+          setSigningOut(true);
+          try {
+            // Ends the session, clears cached content and detaches this
+            // device from push. The root AuthGate then returns the app
+            // to the welcome screen; the explicit replace below just
+            // makes it immediate.
+            await signOut();
+            router.replace('/(auth)/welcome');
+          } catch {
+            Alert.alert('Could not log out', 'Please check your connection and try again.');
+          } finally {
+            setSigningOut(false);
+          }
+        },
+      },
     ]);
+  };
+
+  const openNameEditor = () => {
+    setNameDraft(displayName ?? '');
+    setNameError(null);
+    setEditingName(true);
+  };
+
+  const saveName = async () => {
+    const name = nameDraft.trim();
+    if (name.length < 2) {
+      setNameError('Enter at least 2 characters.');
+      return;
+    }
+    try {
+      await setDisplayName(name);
+      setEditingName(false);
+    } catch {
+      setNameError('Could not save your name. Please try again.');
+    }
   };
 
   return (
@@ -100,7 +157,7 @@ export default function ProfileScreen() {
                 </>
               )}
             </View>
-            <Pressable style={styles.editBtn}>
+            <Pressable style={styles.editBtn} onPress={openNameEditor} accessibilityLabel="Edit your name">
               <Pencil size={15} color={colors.ink} strokeWidth={2} />
             </Pressable>
           </View>
@@ -138,6 +195,7 @@ export default function ProfileScreen() {
 
         <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>ACCOUNT</Text>
         <View style={{ gap: 8, marginBottom: 20 }}>
+          <SettingsRow icon={GraduationCap} label="Subject combination" tint="rgba(159,203,46,0.3)" iconColor="#173404" onPress={() => router.push('/profile/combination')} colors={colors} />
           <SettingsRow icon={FileText} label="Subscription & payments" tint="rgba(110,154,44,0.28)" iconColor="#173404" onPress={() => router.push('/profile/subscription')} colors={colors} />
           <SettingsRow icon={DeviceManagementIcon} label="Device management" tint="rgba(55,138,221,0.2)" iconColor="#185fa5" onPress={() => router.push('/profile/device')} colors={colors} />
           <SettingsRow icon={Lock} label="Privacy & security" tint="rgba(127,119,221,0.22)" iconColor="#534ab7" onPress={() => router.push('/profile/privacy')} colors={colors} />
@@ -150,30 +208,45 @@ export default function ProfileScreen() {
 
         <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>PREFERENCES</Text>
         <View style={{ gap: 8, marginBottom: 20 }}>
-          <ToggleRow icon={BellRing} label="Push notifications" tint="rgba(250,199,117,0.32)" iconColor="#854f0b" value={pushNotifications} onChange={setPushNotifications} colors={colors} />
-          <ToggleRow icon={CalendarClock} label="Study reminders" tint="rgba(250,199,117,0.32)" iconColor="#854f0b" value={studyReminders} onChange={setStudyReminders} colors={colors} />
-          <ToggleRow icon={AlarmClock} label="Exam countdown alerts" tint="rgba(250,199,117,0.32)" iconColor="#854f0b" value={examCountdown} onChange={setExamCountdown} colors={colors} />
+          <ToggleRow icon={BellRing} label="Push notifications" tint="rgba(250,199,117,0.32)" iconColor="#854f0b" value={pushNotifications} onChange={handlePushToggle} colors={colors} />
         </View>
-
-        {isAdmin && (
-          <>
-            <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>ADMIN</Text>
-            <View style={{ gap: 8, marginBottom: 20 }}>
-              <SettingsRow icon={FileStack} label="Manage content" tint="rgba(226,75,74,0.18)" iconColor="#E24B4A" onPress={() => router.push('/admin')} colors={colors} />
-            </View>
-          </>
-        )}
 
         <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>SUPPORT</Text>
         <View style={{ gap: 8, marginBottom: 20 }}>
           <SettingsRow icon={Users} label="Community" tint="rgba(110,154,44,0.28)" iconColor="#173404" onPress={() => router.push('/community')} colors={colors} />
         </View>
 
-        <Pressable style={styles.logoutRow} onPress={handleLogout}>
-          <LogOut size={16} color="#E24B4A" strokeWidth={2} />
-          <Text style={styles.logoutLabel}>Log out</Text>
+        <Pressable style={[styles.logoutRow, signingOut && { opacity: 0.5 }]} onPress={handleLogout} disabled={signingOut}>
+          {signingOut ? <ActivityIndicator size="small" color="#E24B4A" /> : <LogOut size={16} color="#E24B4A" strokeWidth={2} />}
+          <Text style={styles.logoutLabel}>{signingOut ? 'Logging out…' : 'Log out'}</Text>
         </Pressable>
       </ScrollView>
+
+      <Modal visible={editingName} transparent animationType="fade" onRequestClose={() => setEditingName(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setEditingName(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.offWhite }]} onPress={(e) => e.stopPropagation()}>
+            <Text style={[styles.modalTitle, { color: colors.ink }]}>Your name</Text>
+            <TextInput
+              value={nameDraft}
+              onChangeText={setNameDraft}
+              autoFocus
+              maxLength={40}
+              placeholder="Display name"
+              placeholderTextColor={colors.inkSoft}
+              style={[styles.modalInput, { color: colors.ink, borderColor: colors.inkSoft }]}
+            />
+            {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
+            <View style={styles.modalActions}>
+              <Pressable onPress={() => setEditingName(false)} style={styles.modalBtn}>
+                <Text style={[styles.modalBtnLabel, { color: colors.inkSoft }]}>Cancel</Text>
+              </Pressable>
+              <Pressable onPress={saveName} style={[styles.modalBtn, { backgroundColor: colors.lime }]}>
+                <Text style={[styles.modalBtnLabel, { color: '#173404' }]}>Save</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -267,6 +340,13 @@ function ToggleRow({
 }
 
 const styles = StyleSheet.create({
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(18,20,15,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  modalCard: { width: '100%', borderRadius: 22, padding: 20 },
+  modalTitle: { fontSize: 16, fontFamily: 'Manrope_800ExtraBold', marginBottom: 12 },
+  modalInput: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: 'Manrope_600SemiBold' },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
+  modalBtn: { borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10 },
+  modalBtnLabel: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold' },
   root: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
   h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold' },

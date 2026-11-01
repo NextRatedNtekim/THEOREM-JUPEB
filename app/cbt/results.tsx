@@ -25,7 +25,8 @@ export default function CbtResultsScreen() {
   const fillAnim = useRef(new Animated.Value(0)).current;
 
   const resolvedName = displayName || (email ? email.split('@')[0] : 'there');
-  const correct = session ? session.answers.filter((a, i) => a === session.questions[i].correctIndex).length : 0;
+  // The server's graded score is the source of truth.
+  const correct = session ? (session.score ?? session.answers.filter((a, i) => a === session.questions[i].correctIndex).length) : 0;
   const skipped = session ? session.answers.filter((a) => a === null).length : 0;
   const incorrect = session ? session.questions.length - correct - skipped : 0;
   const percent = session && session.questions.length > 0 ? Math.round((correct / session.questions.length) * 100) : 0;

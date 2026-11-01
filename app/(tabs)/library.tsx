@@ -1,11 +1,12 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Search, Bell, GraduationCap, ChevronRight, NotebookText, HelpCircle, FileText, ListTree, Bookmark } from 'lucide-react-native';
+import { Search, Bell, GraduationCap, ChevronRight, NotebookText, HelpCircle, FileText, ListTree, Bookmark, Calculator } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { LibraryTints } from '../../constants/glass-colors';
+import { useCalculator } from '../../store/CalculatorContext';
 import { useNotifications } from '../../store/NotificationsContext';
 import { useTheme } from '../../store/ThemeContext';
 
@@ -16,12 +17,14 @@ export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { unreadCount } = useNotifications();
+  const { open: openCalculator } = useCalculator();
 
   const rows: Row[] = [
     { key: 'notes', icon: NotebookText, tint: 'notes', title: 'Study notes', subtitle: 'Structured notes across all topics and courses', onPress: () => router.push('/study-notes') },
     { key: 'practice-questions', icon: HelpCircle, tint: 'practiceQuestions', title: 'Practice questions', subtitle: '100+ practice questions per topic', onPress: () => router.push('/practice-questions') },
     { key: 'past-questions', icon: FileText, tint: 'pastQuestions', title: 'Past questions', subtitle: 'Solved questions arranged by year', onPress: () => router.push('/past-questions') },
     { key: 'course-outline', icon: ListTree, tint: 'courseOutline', title: 'Course outline', subtitle: 'View complete syllabus for every subject', onPress: () => router.push('/course-outline') },
+    { key: 'calculator', icon: Calculator, tint: 'courseOutline', title: 'Calculator', subtitle: 'Quick calculations while you study', onPress: openCalculator },
     { key: 'bookmarks', icon: Bookmark, tint: 'bookmarks', title: 'Bookmarks', subtitle: 'Your saved notes and important topics', onPress: () => router.push('/bookmarks') },
   ];
 

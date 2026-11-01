@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Animated, Easing, Linking, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
+import { usePremium, PREMIUM_PRICE_NGN } from '../../store/PremiumContext';
+import { getLastCheckout } from '../../lib/checkout';
+import { supportWhatsAppUrl } from '../../constants/support';
 import { Clock, Check, Loader } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
@@ -20,12 +23,18 @@ export default function VerificationDelayedScreen() {
 
   const spin = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
-  const handleCheckStatus = () => {
+  const { refresh } = usePremium();
+  const checkout = getLastCheckout();
+  const minutesAgo = checkout ? Math.max(0, Math.round((Date.now() - checkout.startedAt) / 60000)) : null;
+  const supportUrl = supportWhatsAppUrl(checkout ? `Hi, my THEOREM premium payment (ref ${checkout.reference}) hasn't been confirmed yet.` : undefined);
+
+  // Re-asks the CMS whether the webhook has landed. Only a server-confirmed
+  // premium moves on to success (this used to just wait 1.8s and say yes).
+  const handleCheckStatus = async () => {
     setChecking(true);
-    setTimeout(() => {
-      setChecking(false);
-      router.replace('/premium/success');
-    }, 1800);
+    const me = await refresh();
+    setChecking(false);
+    if (me?.isPremium) router.replace('/premium/success');
   };
 
   return (
@@ -44,7 +53,7 @@ export default function VerificationDelayedScreen() {
             <Text style={styles.refStatusLabel}>VERIFICATION DELAYED</Text>
           </View>
           <Text style={styles.refText}>
-            Reference: <Text style={styles.refBold}>THM-8827-PXQ</Text> · ₦4,000 · Initiated 3 min ago
+            Reference: <Text style={styles.refBold}>{checkout?.reference ?? '—'}</Text> · ₦{PREMIUM_PRICE_NGN.toLocaleString()}{minutesAgo !== null ? ` · Started ${minutesAgo < 1 ? 'just now' : `${minutesAgo} min ago`}` : ''}
           </Text>
         </View>
 
@@ -68,9 +77,11 @@ export default function VerificationDelayedScreen() {
         <Pressable style={styles.primaryBtn} onPress={handleCheckStatus} disabled={checking}>
           {checking ? <ActivityIndicator color="#173404" /> : <Text style={styles.primaryLabel}>Check status again</Text>}
         </Pressable>
-        <Pressable style={styles.secondaryBtn} onPress={() => Linking.openURL('https://wa.me/TODO_SUPPORT_NUMBER')}>
+        {supportUrl && (
+        <Pressable style={styles.secondaryBtn} onPress={() => Linking.openURL(supportUrl)}>
           <Text style={styles.secondaryLabel}>Send receipt to support on WhatsApp</Text>
         </Pressable>
+        )}
       </View>
     </View>
   );

@@ -6,10 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
-import { getSubjects } from '../../services/content';
+import { resolveSubjects } from '../../services/content';
+import { useSubjects } from '../../hooks/useSubjects';
+import { ApiError, errorMessage } from '../../lib/api';
 import { useCbtSession } from '../../store/CbtSessionContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
-import type { Subject } from '../../data/mockSubjects';
 
 const EXAM_SUBJECT_COUNT = 3;
 const EXAM_QUESTION_COUNT = 50;
@@ -20,15 +21,16 @@ export default function ExamSimulationScreen() {
   const insets = useSafeAreaInsets();
   const { startSession } = useCbtSession();
   const { subjectIds: chosenSubjectIds } = useStudentProfile();
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  // Live subjects from the CMS; default = the student's own 3-subject combination.
+  const { subjects } = useSubjects();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [starting, setStarting] = useState(false);
 
   useEffect(() => {
-    getSubjects().then((data) => {
-      setSubjects(data);
-      setSelectedIds(chosenSubjectIds.length === EXAM_SUBJECT_COUNT ? chosenSubjectIds : data.slice(0, EXAM_SUBJECT_COUNT).map((s) => s.id));
-    });
-  }, []);
+    if (selectedIds.length > 0 || subjects.length === 0) return;
+    const mine = resolveSubjects(chosenSubjectIds, subjects).map((s) => s.id);
+    setSelectedIds((mine.length === EXAM_SUBJECT_COUNT ? mine : subjects.slice(0, EXAM_SUBJECT_COUNT).map((s) => s.id)));
+  }, [subjects, chosenSubjectIds, selectedIds.length]);
 
   const toggleSubject = (id: string) => {
     setSelectedIds((prev) => {
@@ -39,22 +41,33 @@ export default function ExamSimulationScreen() {
   };
 
   const handleBegin = async () => {
-    if (selectedIds.length !== EXAM_SUBJECT_COUNT) return;
-    const actualCount = await startSession({
-      mode: 'exam',
-      subjectIds: selectedIds,
-      requestedQuestionCount: EXAM_QUESTION_COUNT,
-      timeLimitMinutes: EXAM_MINUTES,
-    });
-    if (actualCount < EXAM_QUESTION_COUNT) {
-      Alert.alert(
-        'Fewer sample questions available',
-        `Only ${actualCount} sample question${actualCount === 1 ? '' : 's'} exist for these subjects right now. Starting with ${actualCount}.`,
-        [{ text: 'Begin', onPress: () => router.push('/cbt/active') }]
-      );
-      return;
+    if (selectedIds.length !== EXAM_SUBJECT_COUNT || starting) return;
+    setStarting(true);
+    try {
+      // The simulation draws authentic PAST questions (never practice ones).
+      const actualCount = await startSession({
+        mode: 'exam',
+        subjectIds: selectedIds,
+        requestedQuestionCount: EXAM_QUESTION_COUNT,
+        timeLimitMinutes: EXAM_MINUTES,
+      });
+      if (actualCount < EXAM_QUESTION_COUNT) {
+        Alert.alert(
+          'Fewer questions available',
+          `Only ${actualCount} past question${actualCount === 1 ? '' : 's'} are available for these subjects right now. Starting with ${actualCount}.`,
+          [{ text: 'Begin', onPress: () => router.push('/cbt/active') }]
+        );
+        return;
+      }
+      router.push('/cbt/active');
+    } catch (e) {
+      if (e instanceof ApiError && e.isPremiumRequired) router.push('/premium/upgrade');
+      else if (e instanceof ApiError && e.status === 400) {
+        Alert.alert('No past questions yet', 'These subjects don\u2019t have published past questions yet.');
+      } else Alert.alert('Could not start the exam', errorMessage(e));
+    } finally {
+      setStarting(false);
     }
-    router.push('/cbt/active');
   };
 
   return (
@@ -109,8 +122,8 @@ export default function ExamSimulationScreen() {
           </View>
         </View>
 
-        <Pressable style={[styles.beginBtn, selectedIds.length !== EXAM_SUBJECT_COUNT && { opacity: 0.5 }]} disabled={selectedIds.length !== EXAM_SUBJECT_COUNT} onPress={handleBegin}>
-          <Text style={styles.beginLabel}>Begin exam simulation</Text>
+        <Pressable style={[styles.beginBtn, selectedIds.length !== EXAM_SUBJECT_COUNT && { opacity: 0.5 }]} disabled={selectedIds.length !== EXAM_SUBJECT_COUNT || starting} onPress={handleBegin}>
+          <Text style={styles.beginLabel}>{starting ? 'Starting…' : 'Begin exam simulation'}</Text>
         </Pressable>
       </ScrollView>
     </View>

@@ -6,10 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { useTheme } from '../../store/ThemeContext';
-import { getSubjects } from '../../services/content';
+import { resolveSubjects } from '../../services/content';
+import { useSubjects } from '../../hooks/useSubjects';
+import { ApiError, errorMessage } from '../../lib/api';
+import { ErrorState, LoadingState } from '../../components/ui/AsyncState';
 import { useCbtSession } from '../../store/CbtSessionContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
-import type { Subject } from '../../data/mockSubjects';
 
 const MAX_SUBJECTS = 3;
 const MIN_QUESTIONS = 1;
@@ -22,19 +24,17 @@ export default function CbtSetupScreen() {
   const { startSession } = useCbtSession();
   const { subjectIds: chosenSubjectIds } = useStudentProfile();
 
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Live subjects from the CMS. Default selection = the student's own combination.
+  const { subjects, loading, error, reload } = useSubjects();
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
-  const [topicMode, setTopicMode] = useState<'specific' | 'random'>('random');
   const [numQuestions, setNumQuestions] = useState(40);
+  const [starting, setStarting] = useState(false);
 
   useEffect(() => {
-    getSubjects().then((data) => {
-      setSubjects(data);
-      setSelectedSubjectIds(chosenSubjectIds.length > 0 ? chosenSubjectIds.slice(0, MAX_SUBJECTS) : data.slice(0, 2).map((s) => s.id));
-      setLoading(false);
-    });
-  }, []);
+    if (selectedSubjectIds.length > 0 || subjects.length === 0) return;
+    const mine = resolveSubjects(chosenSubjectIds, subjects).map((s) => s.id);
+    setSelectedSubjectIds((mine.length > 0 ? mine : subjects.slice(0, 2).map((s) => s.id)).slice(0, MAX_SUBJECTS));
+  }, [subjects, chosenSubjectIds, selectedSubjectIds.length]);
 
   const toggleSubject = (id: string) => {
     setSelectedSubjectIds((prev) => {
@@ -47,27 +47,34 @@ export default function CbtSetupScreen() {
   const adjustQuestions = (delta: number) => setNumQuestions((n) => Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, n + delta)));
 
   const handleStart = async () => {
-    if (selectedSubjectIds.length === 0) return;
-    const actualCount = await startSession({
-      mode: 'practice',
-      subjectIds: selectedSubjectIds,
-      topicMode,
-      requestedQuestionCount: numQuestions,
-      timeLimitMinutes: numQuestions,
-    });
-    if (actualCount === 0) {
-      Alert.alert('No sample questions yet', "These subjects don\u2019t have sample questions loaded yet — more are on the way via the CMS.");
-      return;
+    if (selectedSubjectIds.length === 0 || starting) return;
+    setStarting(true);
+    try {
+      // Practice CBT draws THEOREM practice questions; the server picks
+      // them, times the attempt and later grades it.
+      const actualCount = await startSession({
+        mode: 'practice',
+        subjectIds: selectedSubjectIds,
+        requestedQuestionCount: numQuestions,
+        timeLimitMinutes: numQuestions,
+      });
+      if (actualCount < numQuestions) {
+        Alert.alert(
+          'Fewer questions available',
+          `Only ${actualCount} practice question${actualCount === 1 ? '' : 's'} are available for these subjects right now. Starting with ${actualCount}.`,
+          [{ text: 'Start', onPress: () => router.push('/cbt/active') }]
+        );
+        return;
+      }
+      router.push('/cbt/active');
+    } catch (e) {
+      if (e instanceof ApiError && e.isPremiumRequired) router.push('/premium/upgrade');
+      else if (e instanceof ApiError && e.status === 400) {
+        Alert.alert('No practice questions yet', 'These subjects don\u2019t have published practice questions yet.');
+      } else Alert.alert('Could not start the exam', errorMessage(e));
+    } finally {
+      setStarting(false);
     }
-    if (actualCount < numQuestions) {
-      Alert.alert(
-        'Fewer sample questions available',
-        `Only ${actualCount} sample question${actualCount === 1 ? '' : 's'} exist for these subjects right now. Starting with ${actualCount}.`,
-        [{ text: 'Start', onPress: () => router.push('/cbt/active') }]
-      );
-      return;
-    }
-    router.push('/cbt/active');
   };
 
   return (
@@ -82,8 +89,10 @@ export default function CbtSetupScreen() {
           </Pressable>
         </View>
 
-        {loading ? (
-          <ActivityIndicator color={colors.forest1} style={{ marginTop: 40 }} />
+        {loading && subjects.length === 0 ? (
+          <LoadingState />
+        ) : error && subjects.length === 0 ? (
+          <ErrorState message={error} onRetry={reload} />
         ) : (
           <>
             <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>SUBJECTS (UP TO {MAX_SUBJECTS})</Text>
@@ -110,18 +119,6 @@ export default function CbtSetupScreen() {
             </View>
             <Text style={[styles.helperText, { color: colors.inkSoft }]}>{selectedSubjectIds.length} of {MAX_SUBJECTS} subjects selected</Text>
 
-            <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>TOPIC MODE</Text>
-            <GlassSurface borderRadius={16} style={{ marginBottom: 20 }}>
-              <View style={styles.segmented}>
-                <Pressable style={[styles.segItem, topicMode === 'specific' && { backgroundColor: colors.lime }]} onPress={() => setTopicMode('specific')}>
-                  <Text style={[styles.segLabel, { color: colors.inkSoft }, topicMode === 'specific' && styles.segLabelActive]}>Specific topics</Text>
-                </Pressable>
-                <Pressable style={[styles.segItem, topicMode === 'random' && { backgroundColor: colors.lime }]} onPress={() => setTopicMode('random')}>
-                  <Text style={[styles.segLabel, { color: colors.inkSoft }, topicMode === 'random' && styles.segLabelActive]}>Random topics</Text>
-                </Pressable>
-              </View>
-            </GlassSurface>
-
             <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>NUMBER OF QUESTIONS</Text>
             <GlassSurface borderRadius={20} style={{ marginBottom: 12 }}>
               <View style={styles.questionsCard}>
@@ -147,7 +144,7 @@ export default function CbtSetupScreen() {
               </View>
             </GlassSurface>
 
-            <Pressable style={[styles.startBtn, { backgroundColor: colors.lime }, selectedSubjectIds.length === 0 && { opacity: 0.5 }]} disabled={selectedSubjectIds.length === 0} onPress={handleStart}>
+            <Pressable style={[styles.startBtn, { backgroundColor: colors.lime }, selectedSubjectIds.length === 0 && { opacity: 0.5 }]} disabled={selectedSubjectIds.length === 0 || starting} onPress={handleStart}>
               <Text style={styles.startBtnLabel}>Start practice CBT</Text>
             </Pressable>
 
