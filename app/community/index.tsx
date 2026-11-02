@@ -115,7 +115,7 @@ export default function CommunityScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 170 },
   uniRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   uniIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   uniLabel: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', color: '#173404', opacity: 0.75 },

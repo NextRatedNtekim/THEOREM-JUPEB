@@ -126,7 +126,7 @@ export default function CourseOutlineScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 170 },
   subjectScroll: { marginBottom: 16 },
   chipActive: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, marginRight: 10 },
   chipActiveLabel: { fontSize: 13, fontFamily: 'Manrope_800ExtraBold', color: '#173404' },

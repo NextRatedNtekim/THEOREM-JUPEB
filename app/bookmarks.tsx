@@ -71,7 +71,7 @@ export default function BookmarksScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 170 },
   emptyText: { fontSize: 13, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, textAlign: 'center', paddingVertical: 24 },
   row: { padding: 14, gap: 10 },
   text: { fontSize: 13.5, fontFamily: 'Manrope_600SemiBold', lineHeight: 19 },

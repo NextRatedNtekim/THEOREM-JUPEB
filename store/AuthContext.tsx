@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { supabase } from '../lib/supabase';
 import { clearContentCache } from '../services/content';
 import { registerForPush, unregisterPush } from '../lib/push';
 import { clearAllSecureNotes } from '../lib/secureNotes';
+import { clearSetupComplete } from '../lib/session';
 
 // Required once per app, at module scope, per expo-web-browser's own
 // docs — it lets a pending openAuthSessionAsync() call resolve
@@ -73,14 +74,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     mounted.current = true;
 
-    supabase.auth.getSession().then(({ data }) => {
+    // FIX (stay signed in): getSession() refreshes an expired access token
+    // over the network. On a slow/flaky connection that refresh can fail
+    // with a *retryable* error even though the stored login is perfectly
+    // good — and the old code took the resulting null session as "signed
+    // out". Retry a couple of times before concluding anything, and stay in
+    // 'loading' meanwhile (the splash waits for it).
+    (async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (!mounted.current) return;
+        if (data.session) {
+          setSession(data.session);
+          setStatus('authenticated');
+          return;
+        }
+        if (!sessionError || !isAuthRetryableFetchError(sessionError)) break; // genuinely no session
+        await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+      }
       if (!mounted.current) return;
-      setSession(data.session);
-      setStatus(data.session ? 'authenticated' : 'unauthenticated');
-    });
+      setStatus((prev) => (prev === 'authenticated' ? prev : 'unauthenticated'));
+    })();
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, newSession) => {
       if (!mounted.current) return;
+      // An INITIAL_SESSION with no session can just mean the startup refresh
+      // failed over the network; the bootstrap above decides that case.
+      if (event === 'INITIAL_SESSION' && !newSession) return;
       setSession(newSession);
       setStatus(newSession ? 'authenticated' : 'unauthenticated');
     });
@@ -217,6 +237,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     await unregisterPush();
     clearContentCache();
+    await clearSetupComplete();
     // Downloaded study notes belong to the signed-in account: remove them so the next
     // person to use this phone (or a lapsed subscriber) can't read them.
     await clearAllSecureNotes();

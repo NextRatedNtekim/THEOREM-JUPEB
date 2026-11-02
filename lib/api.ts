@@ -1,4 +1,5 @@
 // lib/api.ts
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
 /**
@@ -57,16 +58,24 @@ export function queryString(params: Record<string, string | number | boolean | n
   return parts.length ? `?${parts.join('&')}` : '';
 }
 
-async function getAccessToken(forceRefresh = false): Promise<string | null> {
-  if (forceRefresh) {
-    const { data, error } = await supabase.auth.refreshSession();
-    if (error || !data.session) return null;
-    return data.session.access_token;
-  }
+async function getAccessToken(): Promise<string | null> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
   return session?.access_token ?? null;
+}
+
+/**
+ * Refreshes the session. `expired` is true ONLY when Supabase definitively
+ * rejected the refresh token (revoked / reused / unknown) — a network
+ * failure or timeout is NOT proof the session is dead, and must never log
+ * the student out.
+ */
+async function refreshAccessToken(): Promise<{ token: string | null; expired: boolean }> {
+  const { data, error } = await supabase.auth.refreshSession();
+  if (data?.session) return { token: data.session.access_token, expired: false };
+  const transient = error ? isAuthRetryableFetchError(error) : false;
+  return { token: null, expired: !transient };
 }
 
 async function request(path: string, options: RequestInit, token: string): Promise<Response> {
@@ -94,20 +103,35 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     throw new ApiError(0, 'The app is missing its server address (EXPO_PUBLIC_API_BASE_URL).');
   }
 
-  let token = await getAccessToken();
+  const token = await getAccessToken();
   if (!token) throw new ApiError(401, 'Not signed in');
 
   let response = await request(path, options, token);
 
   // A 401 can just mean the access token expired between getSession()
-  // and the request. Refresh once and retry before treating the session
-  // as dead (and signing the student out).
+  // and the request. Refresh once and retry.
+  //
+  // FIX (stay signed in): this used to call supabase.auth.signOut() on ANY
+  // failure here — including a refresh that failed only because the phone
+  // was offline/slow, and a CMS that rejected a perfectly valid token (wrong
+  // API URL, protected deployment, CMS auth config). That silently destroyed
+  // the login, so students were asked to sign in again on a later open. Now
+  // we sign out ONLY when Supabase itself says the session is dead, and only
+  // on this device (scope: 'local').
   if (response.status === 401) {
-    token = await getAccessToken(true);
-    if (token) response = await request(path, options, token);
-    if (!token || response.status === 401) {
-      await supabase.auth.signOut();
+    const refreshed = await refreshAccessToken();
+    if (refreshed.token) {
+      response = await request(path, options, refreshed.token);
+      if (response.status === 401) {
+        // Valid fresh token, CMS still says no → a server-side problem,
+        // not an expired session. Keep the student signed in.
+        throw new ApiError(401, 'The server could not verify your account right now. Please try again shortly.');
+      }
+    } else if (refreshed.expired) {
+      await supabase.auth.signOut({ scope: 'local' });
       throw new ApiError(401, 'Your session has expired. Please sign in again.');
+    } else {
+      throw new ApiError(0, 'Could not reach the server. Check your connection and try again.');
     }
   }
 

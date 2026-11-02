@@ -25,12 +25,17 @@ const BG_GRADIENT = ['#050703', '#0F1A08', '#1B2E0A'] as const;
 
 /**
  * Ceiling on how long the splash is allowed to hold the app before it
- * is forced to navigate, even if session-restore or the profile check
- * is unusually slow. This is a safety net, not the normal path — on a
- * healthy connection the real steps below almost always finish well
- * under this and we navigate as soon as they do.
+ * is forced to navigate. A safety net, not the normal path: a returning
+ * student is resolved from local storage almost instantly (session in
+ * AsyncStorage, setup-complete marker in lib/session.ts).
+ *
+ * It used to be 2.5s, and the fallback destination when it fired was
+ * wrong for signed-in students (combination setup, or onboarding if the
+ * session hadn't finished restoring) — which is why logged-in users kept
+ * being asked for their combination / sent to sign in again on slow
+ * networks. See goTo() for the corrected fallbacks.
  */
-const MAX_SPLASH_MS = 2500;
+const MAX_SPLASH_MS = 8000;
 
 /**
  * Floor so the brand moment isn't flashed and gone if every real step
@@ -94,16 +99,18 @@ export default function SplashScreen() {
     if (navigated.current) return;
     navigated.current = true;
 
-    const target =
-      statusRef.current === 'unauthenticated' || !userRef.current
-        ? '/onboarding'
-        : profileState === 'complete' || profileState === 'error'
-        ? // 'error': signed in, but the profile lookup itself failed
-          // (dropped connection right after restoring the session).
-          // Land in the app rather than force a real, fully-onboarded
-          // user back through combination setup over a transient blip.
-          '/(tabs)'
-        : '/combination/track';
+    // Only a DEFINITE 'incomplete' answer sends a signed-in student to
+    // combination setup (that's a brand-new signup who hasn't finished).
+    // 'complete', 'error' (lookup failed — dropped connection) and null
+    // (answer didn't arrive before the safety ceiling) all land in the
+    // app: a returning student must never be pushed back through setup
+    // over a slow or failed request.
+    const signedIn = statusRef.current === 'authenticated' && !!userRef.current;
+    const target = !signedIn
+      ? '/onboarding'
+      : profileState === 'incomplete'
+      ? '/combination/track'
+      : '/(tabs)';
 
     Animated.timing(rootOpacity, {
       toValue: 0,
@@ -195,8 +202,11 @@ export default function SplashScreen() {
     return () => {
       cancelled = true;
     };
+    // Keyed on the user's id, not the `user` object: Supabase hands back a
+    // new object on every token refresh, which used to cancel and restart
+    // this check mid-flight and push the hand-off past the ceiling.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, user]);
+  }, [status, user?.id]);
 
   // Safety ceiling.
   useEffect(() => {

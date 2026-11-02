@@ -176,7 +176,7 @@ function Chip({ label, active, onPress, colors }: { label: string; active: boole
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 170 },
   segment: { flexDirection: 'row', marginBottom: 12 },
   chips: { marginBottom: 12 },
   chipActive: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },

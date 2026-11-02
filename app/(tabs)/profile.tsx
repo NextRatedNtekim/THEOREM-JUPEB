@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   headerBtnSurface: { width: 42, height: 42 },
   headerBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bellDot: { position: 'absolute', top: 9, right: 10, width: 7, height: 7, borderRadius: 4, backgroundColor: '#E24B4A', borderWidth: 1.5, borderColor: '#fff' },
-  content: { paddingHorizontal: 20, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingBottom: 170 },
   errorText: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#E5484D', padding: 14 },
   userRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
   userName: { fontSize: 15.5, fontFamily: 'Manrope_800ExtraBold' },

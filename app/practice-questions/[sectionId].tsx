@@ -137,7 +137,7 @@ export default function PracticeSectionScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 170 },
   subject: { fontSize: 12, fontFamily: 'Manrope_700Bold' },
   title: { fontSize: 18, fontFamily: 'Manrope_800ExtraBold', marginTop: 2, marginBottom: 20 },
   label: { fontSize: 11, fontFamily: 'Manrope_800ExtraBold', letterSpacing: 0.8, marginBottom: 10 },

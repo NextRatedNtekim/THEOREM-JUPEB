@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Search, Bell, GraduationCap, ChevronRight, NotebookText, HelpCircle, FileText, ListTree, Bookmark, Calculator } from 'lucide-react-native';
+import { Bell, GraduationCap, ChevronRight, NotebookText, HelpCircle, FileText, ListTree, Bookmark, Calculator } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
@@ -35,12 +35,7 @@ export default function LibraryScreen() {
         <View style={styles.header}>
           <Text style={[styles.h1, { color: colors.ink }]}>Library</Text>
           <View style={styles.headerActions}>
-            <GlassSurface borderRadius={16} style={styles.iconBtnSurface}>
-              <Pressable style={styles.iconBtn}>
-                <Search size={18} color={colors.ink} strokeWidth={2} />
-              </Pressable>
-            </GlassSurface>
-            <GlassSurface borderRadius={16} style={styles.iconBtnSurface}>
+                        <GlassSurface borderRadius={16} style={styles.iconBtnSurface}>
               <Pressable style={styles.iconBtn} onPress={() => router.push('/notifications')}>
                 <Bell size={18} color={colors.ink} strokeWidth={2} />
                 {unreadCount > 0 && <View style={styles.bellDot} />}
@@ -49,7 +44,7 @@ export default function LibraryScreen() {
           </View>
         </View>
 
-        <GlassSurface borderRadius={26} gradientColors={['rgba(62,90,23,0.55)', 'rgba(159,203,46,0.4)']} style={{ marginBottom: 22 }}>
+        <GlassSurface borderRadius={26} gradientColors={['rgba(143,191,42,0.97)', 'rgba(200,242,74,0.95)']} style={{ marginBottom: 22 }}>
           <View style={styles.heroCard}>
             <Text style={styles.heroEyebrow}>Learn · Practice · Excel</Text>
             <Text style={styles.heroTitle}>Everything you need to ace JUPEB</Text>
@@ -73,7 +68,7 @@ export default function LibraryScreen() {
                     <Text style={[styles.libTitle, { color: colors.ink }]}>{row.title}</Text>
                     <Text style={[styles.libSub, { color: colors.inkSoft }]}>{row.subtitle}</Text>
                   </View>
-                  <ChevronRight size={17} color={colors.inkSoft} strokeWidth={2} opacity={0.4} />
+                  <ChevronRight size={17} color={colors.inkSoft} strokeWidth={2} opacity={0.75} />
                 </Pressable>
               </GlassSurface>
             );
@@ -86,7 +81,7 @@ export default function LibraryScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingBottom: 170 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, marginBottom: 6 },
   h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold' },
   headerActions: { flexDirection: 'row', gap: 10 },
@@ -102,5 +97,5 @@ const styles = StyleSheet.create({
   libIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   libText: { flex: 1 },
   libTitle: { fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold' },
-  libSub: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.65, marginTop: 1 },
+  libSub: { fontSize: 11.5, fontFamily: 'Manrope_600SemiBold', opacity: 0.85, marginTop: 1 },
 });

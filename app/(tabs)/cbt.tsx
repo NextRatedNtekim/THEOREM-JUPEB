@@ -169,7 +169,7 @@ export default function CbtSetupScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingBottom: 170 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
   h1: { fontSize: 24, fontFamily: 'Manrope_800ExtraBold' },
   historyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },

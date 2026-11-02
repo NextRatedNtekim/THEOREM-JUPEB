@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import { createClient } from '@supabase/supabase-js';
 import Constants from 'expo-constants';
 import type { Database } from './database.types';
@@ -44,6 +45,19 @@ export const supabase = createClient<Database>(supabaseUrl ?? '', supabaseAnonKe
     // (which native deep links don't reliably preserve anyway).
     flowType: 'pkce',
   },
+});
+
+/**
+ * Supabase's own recommendation for React Native: only run the token
+ * auto-refresh timer while the app is in the foreground, and restart it
+ * (refreshing immediately if the token lapsed) when the app comes back.
+ * Without this, a student who returns to the app after it sat in the
+ * background can be left with an expired access token and a stalled
+ * refresh loop.
+ */
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') supabase.auth.startAutoRefresh();
+  else supabase.auth.stopAutoRefresh();
 });
 
 export const AVATAR_BUCKET = 'avatars';

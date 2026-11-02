@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { errorMessage } from '../lib/api';
+import { markSetupComplete } from '../lib/session';
 import {
   cancelCombinationChange,
   clearSetupCache,
@@ -61,6 +62,7 @@ export function CombinationProvider({ children }: { children: React.ReactNode })
       if (mine !== requestId.current) return;
       setState(next);
       setError(null);
+      if (next.combination) markSetupComplete(user.id);
     } catch (e) {
       if (mine === requestId.current) setError(errorMessage(e, 'Could not load your subjects.'));
     } finally {

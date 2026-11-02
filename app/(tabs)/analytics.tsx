@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   tabItem: { flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 12 },
   tabLabel: { fontSize: 13, fontFamily: 'Manrope_700Bold', opacity: 0.6 },
   tabLabelActive: { color: '#173404', opacity: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 130 },
+  content: { paddingHorizontal: 20, paddingBottom: 170 },
   accuracyCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18 },
   accuracyLabel: { fontSize: 12, fontFamily: 'Manrope_600SemiBold', color: '#173404', opacity: 0.75, marginBottom: 4 },
   accuracyValue: { fontSize: 26, fontFamily: 'Manrope_800ExtraBold', color: '#0e1b03' },

@@ -256,3 +256,7 @@ logo-then-label layout (12/10/12), system font for the label. Email uses a real 
 
 **Bug fixed:** the last lines of long answer options were cut off (CBT, review, Read Mode). My diagram change had put a `flex: 1` Text inside a
 `flex: 1` wrapper, which collapses the text height; the extra `flex: 1` is removed.
+
+**Phase 1b.** Library (PDF 02): removed the inert Search button (the app has no search, so a dead button was fake behaviour), hero card uses the
+bright brand gradient in both themes so its dark text always has contrast, chevrons raised from 40% to 75% so rows read as tappable.
+Bottom padding on every tab/stack screen raised (130 → 170) so the floating tab bar never covers the last card or the Log out row.
