@@ -6,7 +6,8 @@ import { supabase } from '../lib/supabase';
 import { clearContentCache } from '../services/content';
 import { registerForPush, unregisterPush } from '../lib/push';
 import { clearAllSecureNotes } from '../lib/secureNotes';
-import { clearAllOfflinePacks } from '../lib/offlinePacks';
+import { clearAllOfflinePacks, currentUserId } from '../lib/offlinePacks';
+import { clearOfflineAttempts, flushOfflineAttempts } from '../lib/offlineAttempts';
 import { clearSetupComplete } from '../lib/session';
 
 // Required once per app, at module scope, per expo-web-browser's own
@@ -237,6 +238,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     setError(null);
     await unregisterPush();
+    // Practice finished offline and not uploaded yet: give it a few seconds to go through
+    // before this account's data is wiped from the phone.
+    const uid = await currentUserId();
+    if (uid) await Promise.race([flushOfflineAttempts(uid).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
     clearContentCache();
     await clearSetupComplete();
     // Downloaded study notes belong to the signed-in account: remove them so the next
@@ -244,6 +249,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await clearAllSecureNotes();
     // Same for downloaded questions (offline packs).
     await clearAllOfflinePacks();
+    await clearOfflineAttempts();
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) await supabase.auth.signOut({ scope: 'local' });
   }, []);

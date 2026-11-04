@@ -3,7 +3,8 @@ import { useAuth } from './AuthContext';
 import { useCbtHistory } from './CbtHistoryContext';
 import { getSubjects, type QuestionImage } from '../services/content';
 import { ApiError } from '../lib/api';
-import { readPackPracticeMcq } from '../lib/offlinePacks';
+import { currentUserId, readPackPracticeMcq } from '../lib/offlinePacks';
+import { enqueueAttempt, flushOfflineAttempts, newClientId } from '../lib/offlineAttempts';
 import { revealAnswer as fetchRevealedAnswer, startExam, submitExam, type ExamQuestion, type ExamSource, type Letter } from '../services/exams';
 
 /**
@@ -197,7 +198,7 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
 
     setSession({
       config: { ...config, local: true },
-      attemptId: `local:${Date.now()}`,
+      attemptId: `local:${newClientId()}`,
       questions,
       answers: new Array(questions.length).fill(null),
       currentIndex: 0,
@@ -299,7 +300,8 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
     const current = session;
     if (!current || current.submittedAt) return;
 
-    // Offline practice: grade on the phone. Nothing is sent, so it isn't saved to history.
+    // Offline practice: grade on the phone for an instant result, then queue it. The CMS
+    // re-grades it when the phone is back online and adds it to History and Analytics.
     if (current.config.local) {
       let score = 0;
       const graded = current.questions.map((q, i) => {
@@ -307,7 +309,30 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
         if (key && current.answers[i] === key.correctIndex) score++;
         return key ? { ...q, correctIndex: key.correctIndex, explanation: key.explanation, images: key.images } : q;
       });
-      setSession((prev) => (prev && prev.attemptId === current.attemptId ? { ...prev, questions: graded, score, submittedAt: Date.now() } : prev));
+      const finishedAt = Date.now();
+      setSession((prev) => (prev && prev.attemptId === current.attemptId ? { ...prev, questions: graded, score, submittedAt: finishedAt } : prev));
+
+      const userId = await currentUserId();
+      if (userId) {
+        await enqueueAttempt(userId, {
+          clientId: current.attemptId.slice('local:'.length),
+          subjectId: current.config.subjectIds[0],
+          sectionId: current.config.sectionId,
+          topicId: current.config.topicId,
+          startedAt: new Date(current.startedAt).toISOString(),
+          submittedAt: new Date(finishedAt).toISOString(),
+          answers: current.questions.map((q, i) => ({
+            questionId: q.id,
+            selectedOption: current.answers[i] === null ? null : (LETTERS[current.answers[i] as number] ?? null),
+          })),
+        }).catch(() => {});
+        // If we are in fact online (a weak signal can fail the start but not the upload), this lands now.
+        flushOfflineAttempts(userId)
+          .then((s) => {
+            if (s.synced > 0) refreshHistory();
+          })
+          .catch(() => {});
+      }
       return;
     }
 

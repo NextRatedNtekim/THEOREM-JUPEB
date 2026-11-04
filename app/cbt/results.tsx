@@ -83,7 +83,7 @@ export default function CbtResultsScreen() {
         </View>
 
         <Text style={[styles.niceWork, { color: colors.ink }]}>Nice work, {resolvedName}!</Text>
-        <Text style={[styles.sessionMeta, { color: colors.inkSoft }]}>{subjectNames} · {session.config.mode === 'exam' ? 'Exam Simulation' : 'Practice CBT'}{session.config.local ? ' · Offline (not saved to history)' : ''}</Text>
+        <Text style={[styles.sessionMeta, { color: colors.inkSoft }]}>{subjectNames} · {session.config.mode === 'exam' ? 'Exam Simulation' : 'Practice CBT'}{session.config.local ? ' · Offline — saves to your history when you reconnect' : ''}</Text>
 
         <View style={styles.statsRow}>
           <StatBox value={correct} label="Correct" color={colors.forest1} colors={colors} />
