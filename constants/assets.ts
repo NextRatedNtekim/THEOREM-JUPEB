@@ -34,11 +34,11 @@ export const OnboardingAssets = {
   slide3: require('../assets/images/onboarding/onboarding-3.png'),
 };
 export const AuthAssets = {
-  // landing: require('../assets/images/auth/auth-landing-art.png'),
-  // login: require('../assets/images/auth/login-art.png'),
-  // signup: require('../assets/images/auth/signup-art.png'),
-  // forgotPassword: require('../assets/images/auth/forgot-password-art.png'),
-  // verifyOtp: require('../assets/images/auth/verify-otp-art.png'),
+  landing: require('../assets/images/auth/auth-landing-art.png'),
+  login: require('../assets/images/auth/login-art.png'),
+  signup: require('../assets/images/auth/signup-art.png'),
+  forgotPassword: require('../assets/images/auth/forgot-password-art.png'),
+  verifyOtp: require('../assets/images/auth/verify-otp-art.png'),
 };
 
 export const Illustrations = {
