@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { clearContentCache } from '../services/content';
 import { registerForPush, unregisterPush } from '../lib/push';
 import { clearAllSecureNotes } from '../lib/secureNotes';
+import { clearAllOfflinePacks } from '../lib/offlinePacks';
 import { clearSetupComplete } from '../lib/session';
 
 // Required once per app, at module scope, per expo-web-browser's own
@@ -241,6 +242,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Downloaded study notes belong to the signed-in account: remove them so the next
     // person to use this phone (or a lapsed subscriber) can't read them.
     await clearAllSecureNotes();
+    // Same for downloaded questions (offline packs).
+    await clearAllOfflinePacks();
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) await supabase.auth.signOut({ scope: 'local' });
   }, []);

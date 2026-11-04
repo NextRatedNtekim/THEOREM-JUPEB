@@ -1,8 +1,10 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { useCbtHistory } from './CbtHistoryContext';
 import { getSubjects, type QuestionImage } from '../services/content';
-import { startExam, submitExam, type ExamQuestion, type ExamSource, type Letter } from '../services/exams';
+import { ApiError } from '../lib/api';
+import { readPackPracticeMcq } from '../lib/offlinePacks';
+import { revealAnswer as fetchRevealedAnswer, startExam, submitExam, type ExamQuestion, type ExamSource, type Letter } from '../services/exams';
 
 /**
  * Active CBT session — REAL and server-driven.
@@ -24,6 +26,13 @@ export type CbtConfig = {
   topicId?: string;
   requestedQuestionCount: number;
   timeLimitMinutes: number;
+  /**
+   * Library practice: no countdown, no auto-submit, and each question has a
+   * "Show answer" button. Practice only — never set for the Exam Simulation.
+   */
+  untimed?: boolean;
+  /** Offline practice from a downloaded pack: graded on the phone and NOT saved to history. */
+  local?: boolean;
 };
 
 export type CbtQuestion = {
@@ -36,6 +45,8 @@ export type CbtQuestion = {
   /** null until the server has graded the attempt. */
   correctIndex: number | null;
   explanation: string | null;
+  /** True once the student tapped "Show answer" (untimed practice). The choice is then locked. */
+  revealed: boolean;
   /** Diagrams for the question, its options and (after grading) its explanation. */
   images: QuestionImage[];
 };
@@ -61,6 +72,8 @@ type CbtSessionContextValue = {
   /** Practice CBT scoped to one topic (or section). */
   startTopicPractice: (scope: { subjectId: string; sectionId?: string; topicId?: string }) => Promise<number>;
   selectAnswer: (optionIndex: number) => void;
+  /** Untimed practice: fetches and shows the current question's answer + explanation. Throws on failure. */
+  revealCurrentAnswer: () => Promise<void>;
   goToIndex: (index: number) => void;
   /** Sends answers for grading. Throws on failure; the session stays open so the student can retry. */
   submit: () => Promise<void>;
@@ -81,6 +94,7 @@ function toCbtQuestion(q: ExamQuestion, subjectName: (id: string) => string): Cb
     options: [q.optionA, q.optionB, q.optionC, q.optionD].filter((o): o is string => !!o),
     correctIndex: null,
     explanation: null,
+    revealed: false,
     images: q.images ?? [],
   };
 }
@@ -89,6 +103,8 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
   const { user } = useAuth();
   const { refresh: refreshHistory } = useCbtHistory();
   const [session, setSession] = useState<CbtSession | null>(null);
+  /** Offline practice only: answers for the running local session, never sent to the screen until revealed/graded. */
+  const localKey = useRef(new Map<string, { correctIndex: number; explanation: string | null; images: QuestionImage[] }>());
 
   // A different account must never inherit a half-finished exam.
   useEffect(() => {
@@ -125,7 +141,9 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
       const base = {
         source,
         questionCount: Math.min(100, Math.max(1, config.requestedQuestionCount)),
-        durationSeconds: Math.min(4 * 3600, Math.max(60, config.timeLimitMinutes * 60)),
+        // Untimed practice still needs a duration for the server; use the
+        // maximum so it can never be flagged overtime in practice.
+        durationSeconds: config.untimed ? 4 * 3600 : Math.min(4 * 3600, Math.max(60, config.timeLimitMinutes * 60)),
       };
       // One subject → a subject exam (optionally scoped to a section/topic).
       // Several subjects → a mixed exam restricted to the student's own subjects.
@@ -138,6 +156,60 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
     [begin]
   );
 
+  /** Builds an untimed practice session from a downloaded pack. Resolves to the number of questions, 0 if none are downloaded. */
+  const startLocalPractice = useCallback(async (config: CbtConfig) => {
+    const pool = await readPackPracticeMcq({ subjectId: config.subjectIds[0], sectionId: config.sectionId, topicId: config.topicId });
+    if (pool.length === 0) return 0;
+
+    // Fisher–Yates, like the server's draw.
+    const picked = [...pool];
+    for (let i = picked.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [picked[i], picked[j]] = [picked[j], picked[i]];
+    }
+    const chosen = picked.slice(0, Math.min(config.requestedQuestionCount, picked.length));
+
+    const subjects = await getSubjects().catch(() => []);
+    const nameOf = (id: string) => subjects.find((s) => s.id === id)?.name ?? 'Subject';
+
+    localKey.current.clear();
+    const questions: CbtQuestion[] = chosen.map((q) => {
+      const options = [q.optionA, q.optionB, q.optionC, q.optionD].filter((o): o is string => !!o);
+      localKey.current.set(q.id, {
+        correctIndex: LETTERS.indexOf(q.correctOption as Letter),
+        explanation: q.explanation,
+        images: q.images as QuestionImage[],
+      });
+      return {
+        id: q.id,
+        subjectId: q.subjectId,
+        subjectName: nameOf(q.subjectId),
+        topicId: q.topicId,
+        text: q.text,
+        options,
+        correctIndex: null,
+        explanation: null,
+        revealed: false,
+        // Diagrams for the question and its options only; the explanation's come with the answer.
+        images: (q.images as QuestionImage[]).filter((i) => i.slot !== 'EXPLANATION'),
+      };
+    });
+
+    setSession({
+      config: { ...config, local: true },
+      attemptId: `local:${Date.now()}`,
+      questions,
+      answers: new Array(questions.length).fill(null),
+      currentIndex: 0,
+      startedAt: Date.now(),
+      timeLimitSeconds: 0,
+      submittedAt: null,
+      score: null,
+      overtime: false,
+    });
+    return questions.length;
+  }, []);
+
   const startTopicPractice = useCallback(
     async ({ subjectId, sectionId, topicId }: { subjectId: string; sectionId?: string; topicId?: string }) => {
       const config: CbtConfig = {
@@ -147,20 +219,77 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
         topicId,
         requestedQuestionCount: 20,
         timeLimitMinutes: 30,
+        untimed: true,
       };
-      return startSession(config);
+      try {
+        return await startSession(config);
+      } catch (e) {
+        // No connection: practise from the downloaded section instead.
+        if (e instanceof ApiError && e.isOffline) {
+          const started = await startLocalPractice(config);
+          if (started > 0) return started;
+        }
+        throw e;
+      }
     },
-    [startSession]
+    [startSession, startLocalPractice]
   );
 
   const selectAnswer = useCallback((optionIndex: number) => {
     setSession((prev) => {
       if (!prev || prev.submittedAt) return prev;
+      // Once the answer is shown the choice is locked.
+      if (prev.questions[prev.currentIndex]?.revealed) return prev;
       const answers = [...prev.answers];
       answers[prev.currentIndex] = optionIndex;
       return { ...prev, answers };
     });
   }, []);
+
+  const revealCurrentAnswer = useCallback(async () => {
+    const current = session;
+    if (!current || current.submittedAt || !current.config.untimed) return;
+    const question = current.questions[current.currentIndex];
+    if (!question || question.revealed) return;
+
+    // Offline practice: the answer is already on the phone.
+    if (current.config.local) {
+      const key = localKey.current.get(question.id);
+      if (!key) return;
+      setSession((prev) => {
+        if (!prev || prev.attemptId !== current.attemptId) return prev;
+        return {
+          ...prev,
+          questions: prev.questions.map((q) =>
+            q.id === question.id ? { ...q, correctIndex: key.correctIndex, explanation: key.explanation, revealed: true, images: key.images } : q
+          ),
+        };
+      });
+      return;
+    }
+
+    // May throw (offline, rate limit) — the screen shows the error.
+    const result = await fetchRevealedAnswer(current.attemptId, question.id);
+    const index = result.correctOption ? LETTERS.indexOf(result.correctOption) : -1;
+
+    setSession((prev) => {
+      if (!prev || prev.attemptId !== current.attemptId) return prev;
+      return {
+        ...prev,
+        questions: prev.questions.map((q) =>
+          q.id === question.id
+            ? {
+                ...q,
+                correctIndex: index >= 0 ? index : null,
+                explanation: result.explanation,
+                revealed: true,
+                images: result.images && result.images.length > 0 ? result.images : q.images,
+              }
+            : q
+        ),
+      };
+    });
+  }, [session]);
 
   const goToIndex = useCallback((index: number) => {
     setSession((prev) => (prev ? { ...prev, currentIndex: Math.max(0, Math.min(index, prev.questions.length - 1)) } : prev));
@@ -169,6 +298,18 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
   const submit = useCallback(async () => {
     const current = session;
     if (!current || current.submittedAt) return;
+
+    // Offline practice: grade on the phone. Nothing is sent, so it isn't saved to history.
+    if (current.config.local) {
+      let score = 0;
+      const graded = current.questions.map((q, i) => {
+        const key = localKey.current.get(q.id);
+        if (key && current.answers[i] === key.correctIndex) score++;
+        return key ? { ...q, correctIndex: key.correctIndex, explanation: key.explanation, images: key.images } : q;
+      });
+      setSession((prev) => (prev && prev.attemptId === current.attemptId ? { ...prev, questions: graded, score, submittedAt: Date.now() } : prev));
+      return;
+    }
 
     const answers = current.answers
       .map((selected, i) => (selected === null ? null : { questionId: current.questions[i].id, selectedOption: LETTERS[selected] }))
@@ -208,8 +349,8 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
   const resetSession = useCallback(() => setSession(null), []);
 
   const value = useMemo(
-    () => ({ session, startSession, startTopicPractice, selectAnswer, goToIndex, submit, resetSession }),
-    [session, startSession, startTopicPractice, selectAnswer, goToIndex, submit, resetSession]
+    () => ({ session, startSession, startTopicPractice, selectAnswer, revealCurrentAnswer, goToIndex, submit, resetSession }),
+    [session, startSession, startTopicPractice, selectAnswer, revealCurrentAnswer, goToIndex, submit, resetSession]
   );
 
   return <CbtSessionContext.Provider value={value}>{children}</CbtSessionContext.Provider>;

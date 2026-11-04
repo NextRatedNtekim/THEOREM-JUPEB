@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell, GraduationCap, ChevronRight, NotebookText, HelpCircle, FileText, ListTree, Bookmark, Calculator } from 'lucide-react-native';
+import { Bell, GraduationCap, ChevronRight, NotebookText, HelpCircle, FileText, ListTree, Bookmark, Calculator, Download } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
@@ -25,6 +25,7 @@ export default function LibraryScreen() {
     { key: 'past-questions', icon: FileText, tint: 'pastQuestions', title: 'Past questions', subtitle: 'Solved questions arranged by year', onPress: () => router.push('/past-questions') },
     { key: 'course-outline', icon: ListTree, tint: 'courseOutline', title: 'Course outline', subtitle: 'View complete syllabus for every subject', onPress: () => router.push('/course-outline') },
     { key: 'calculator', icon: Calculator, tint: 'courseOutline', title: 'Calculator', subtitle: 'Quick calculations while you study', onPress: openCalculator },
+    { key: 'downloads', icon: Download, tint: 'courseOutline', title: 'Download Center', subtitle: 'Save sections to study without internet', onPress: () => router.push('/download-center') },
     { key: 'bookmarks', icon: Bookmark, tint: 'bookmarks', title: 'Bookmarks', subtitle: 'Your saved notes and important topics', onPress: () => router.push('/bookmarks') },
   ];
 

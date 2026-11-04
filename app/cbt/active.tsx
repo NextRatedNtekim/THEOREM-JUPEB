@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, Modal, Alert } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Modal, Alert, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, Clock, TriangleAlert, Check, Calculator } from 'lucide-react-native';
+import { X, Clock, TriangleAlert, Check, Calculator, Eye } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { useTheme } from '../../store/ThemeContext';
@@ -19,17 +19,21 @@ export default function CbtActiveQuestionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, scheme } = useTheme();
-  const { session, selectAnswer, goToIndex, submit } = useCbtSession();
+  const { session, selectAnswer, revealCurrentAnswer, goToIndex, submit } = useCbtSession();
   const { open: openCalculator } = useCalculator();
   const [now, setNow] = useState(Date.now());
   const [leaveSheetOpen, setLeaveSheetOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [revealing, setRevealing] = useState(false);
   const inFlight = useRef(false);
+  // Library practice: no countdown, no auto-submit, answers on request.
+  const untimed = !!session?.config.untimed;
 
   useEffect(() => {
+    if (untimed) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [untimed]);
 
   const remainingSeconds = session ? Math.max(0, session.timeLimitSeconds - Math.floor((now - session.startedAt) / 1000)) : 0;
 
@@ -60,7 +64,7 @@ export default function CbtActiveQuestionScreen() {
 
   // Time's up → submit automatically (once; a failure surfaces the retry prompt above).
   useEffect(() => {
-    if (session && !session.submittedAt && remainingSeconds <= 0) finish();
+    if (session && !session.config.untimed && !session.submittedAt && remainingSeconds <= 0) finish();
   }, [remainingSeconds, session, finish]);
 
   if (!session) {
@@ -85,6 +89,18 @@ export default function CbtActiveQuestionScreen() {
   const ss = String(remainingSeconds % 60).padStart(2, '0');
   const sheetBg = scheme === 'dark' ? '#1F231A' : '#fff';
 
+  const handleReveal = async () => {
+    if (revealing) return;
+    setRevealing(true);
+    try {
+      await revealCurrentAnswer();
+    } catch (e) {
+      Alert.alert('Could not show the answer', errorMessage(e));
+    } finally {
+      setRevealing(false);
+    }
+  };
+
   const handleNext = () => {
     if (isLast) finish();
     else goToIndex(session.currentIndex + 1);
@@ -107,10 +123,12 @@ export default function CbtActiveQuestionScreen() {
           <Pressable style={styles.calcBtn} onPress={openCalculator} accessibilityLabel="Open calculator" hitSlop={6}>
             <Calculator size={17} color={colors.ink} strokeWidth={2} />
           </Pressable>
-          <View style={styles.timerChip}>
-            <Clock size={13} color="#173404" strokeWidth={2} />
-            <Text style={styles.timerChipLabel}>{mm}:{ss}</Text>
-          </View>
+          {!untimed && (
+            <View style={styles.timerChip}>
+              <Clock size={13} color="#173404" strokeWidth={2} />
+              <Text style={styles.timerChipLabel}>{mm}:{ss}</Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -118,7 +136,7 @@ export default function CbtActiveQuestionScreen() {
         <View style={[styles.progressFill, { width: `${((session.currentIndex + 1) / session.questions.length) * 100}%`, backgroundColor: colors.lime }]} />
       </View>
 
-      <View style={styles.content}>
+      <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
         <View style={styles.subjectTag}>
           <Text style={styles.subjectTagLabel}>{question.subjectName}</Text>
         </View>
@@ -131,6 +149,8 @@ export default function CbtActiveQuestionScreen() {
         <View style={styles.optionsList}>
           {question.options.map((option, index) => {
             const isSelected = selected === index;
+            const isCorrect = question.revealed && question.correctIndex === index;
+            const isWrongPick = question.revealed && isSelected && !isCorrect;
             return (
               <Pressable
                 key={index}
@@ -140,7 +160,10 @@ export default function CbtActiveQuestionScreen() {
                   // Selected = lime outline + tint (readable in both themes), not a lime fill
                   // that put light text on lime in dark mode (1.16:1).
                   isSelected && { backgroundColor: colors.selectedFill, borderColor: colors.selectedBorder },
+                  isCorrect && { backgroundColor: 'rgba(110,154,44,0.28)', borderColor: '#6E9A2C' },
+                  isWrongPick && { backgroundColor: 'rgba(226,75,74,0.16)', borderColor: '#E24B4A' },
                 ]}
+                disabled={question.revealed}
                 onPress={() => selectAnswer(index)}
               >
                 <View style={[styles.optionLetter, { backgroundColor: colors.glassFillStrong }, isSelected && styles.optionLetterSelected]}>
@@ -150,12 +173,46 @@ export default function CbtActiveQuestionScreen() {
                   <Text style={[styles.optionText, { color: colors.ink }]}>{option}</Text>
                   <QuestionImages images={question.images} slot={OPTION_SLOTS[index]} compact />
                 </View>
-                {isSelected && <Check size={16} color={colors.onSelected} strokeWidth={2.5} />}
+                {isCorrect ? (
+                  <Check size={16} color="#3b6d11" strokeWidth={3} />
+                ) : isWrongPick ? (
+                  <X size={16} color="#E24B4A" strokeWidth={3} />
+                ) : isSelected ? (
+                  <Check size={16} color={colors.onSelected} strokeWidth={2.5} />
+                ) : null}
               </Pressable>
             );
           })}
         </View>
-      </View>
+
+        {untimed && !question.revealed && (
+          <Pressable
+            style={[styles.revealBtn, { borderColor: colors.glassBorder, backgroundColor: colors.glassFill }]}
+            onPress={handleReveal}
+            disabled={revealing}
+            accessibilityLabel="Show correct answer and explanation"
+          >
+            {revealing ? <ActivityIndicator size="small" color={colors.forest2} /> : <Eye size={16} color={colors.forest2} strokeWidth={2.2} />}
+            <Text style={[styles.revealLabel, { color: colors.forest2 }]}>{revealing ? 'Loading…' : 'Show answer'}</Text>
+          </Pressable>
+        )}
+
+        {untimed && question.revealed && (
+          <View style={[styles.explanationCard, { backgroundColor: colors.glassFillStrong }]}>
+            <Text style={[styles.explanationTitle, { color: colors.inkSoft }]}>
+              {question.correctIndex !== null ? `CORRECT ANSWER: ${OPTION_LETTERS[question.correctIndex]}` : 'ANSWER'}
+            </Text>
+            {question.explanation ? (
+              <>
+                <RichText text={question.explanation} style={[styles.explanationText, { color: colors.ink }]} />
+                <QuestionImages images={question.images} slot="EXPLANATION" />
+              </>
+            ) : (
+              <Text style={[styles.explanationText, { color: colors.inkSoft }]}>No explanation has been added for this question yet.</Text>
+            )}
+          </View>
+        )}
+      </ScrollView>
 
       <View style={[styles.navRow, { paddingBottom: insets.bottom + 20 }]}>
         <Pressable
@@ -181,10 +238,12 @@ export default function CbtActiveQuestionScreen() {
             <Text style={[styles.sheetBody, { color: colors.inkSoft }]}>
               You've answered {answeredCount} of {session.questions.length} questions. If you leave now, your attempt will be submitted and scored as-is — unanswered questions count as incorrect.
             </Text>
-            <View style={[styles.sheetTimerNote, { backgroundColor: colors.offWhite }]}>
-              <Clock size={13} color={colors.inkSoft} strokeWidth={2} />
-              <Text style={[styles.sheetTimerNoteText, { color: colors.inkSoft }]}>Timer will not pause — {mm}:{ss} remaining</Text>
-            </View>
+            {!untimed && (
+              <View style={[styles.sheetTimerNote, { backgroundColor: colors.offWhite }]}>
+                <Clock size={13} color={colors.inkSoft} strokeWidth={2} />
+                <Text style={[styles.sheetTimerNoteText, { color: colors.inkSoft }]}>Timer will not pause — {mm}:{ss} remaining</Text>
+              </View>
+            )}
             <Pressable style={styles.submitLeaveBtn} onPress={handleSubmitAndLeave}>
               <Text style={styles.submitLeaveLabel}>Submit & leave</Text>
             </Pressable>
@@ -224,6 +283,11 @@ const styles = StyleSheet.create({
   optionLetterLabel: { fontSize: 12.5, fontFamily: 'Manrope_800ExtraBold' },
   optionLetterLabelSelected: { color: '#173404' },
   optionText: { fontSize: 14, fontFamily: 'Manrope_600SemiBold' },
+  revealBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderRadius: 16, paddingVertical: 13, marginTop: 14 },
+  revealLabel: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold' },
+  explanationCard: { borderRadius: 18, padding: 16, marginTop: 14 },
+  explanationTitle: { fontSize: 11, fontFamily: 'Manrope_800ExtraBold', letterSpacing: 0.8, marginBottom: 8 },
+  explanationText: { fontSize: 13.5, fontFamily: 'Manrope_500Medium', lineHeight: 20 },
   navRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12 },
   navBtn: { flex: 1, borderRadius: 16, paddingVertical: 15, alignItems: 'center' },
   navBtnPrevLabel: { fontSize: 14, fontFamily: 'Manrope_700Bold' },

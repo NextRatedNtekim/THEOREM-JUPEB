@@ -1,8 +1,10 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { GlassTabBar } from '../../components/ui/GlassTabBar';
+import { useOfflineSync } from '../../hooks/useOfflineSync';
 
 export default function TabsLayout() {
+  useOfflineSync();
   return (
     <Tabs tabBar={(props) => <GlassTabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />

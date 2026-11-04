@@ -8,10 +8,13 @@
  * Questions / Practice Questions. Past and Practice are separate
  * categories and are never mixed.
  */
-import { apiFetch, queryString } from '../lib/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ApiError, apiFetch, queryString } from '../lib/api';
+import { readPackPastYears, readPackQuestions, readPackQuestionsByIds } from '../lib/offlinePacks';
+
 
 export type TopicCounts = { pastMcq: number; pastTheory: number; practiceMcq: number; practiceTheory: number };
-export type Topic = { id: string; name: string; slug: string; sectionId: string; counts: TopicCounts };
+export type Topic = { id: string; name: string; slug: string; /** Position in the course outline (null = not numbered yet). The server already returns topics in this order. */ number?: number | null; sectionId: string; counts: TopicCounts };
 export type Section = {
   id: string;
   number: string;
@@ -52,7 +55,7 @@ type RawSubjectsResponse = {
       locked: boolean;
       noteCount: number;
       counts: TopicCounts;
-      topics: { id: string; name: string; slug: string; counts: TopicCounts }[];
+      topics: { id: string; name: string; slug: string; number?: number | null; counts: TopicCounts }[];
     }[];
   }[];
 };
@@ -66,9 +69,13 @@ const CACHE_TTL_MS = 60_000;
 let cache: { at: number; data: SubjectsPayload } | null = null;
 let inflight: Promise<SubjectsPayload> | null = null;
 
+/** The last hierarchy the server sent, kept on the device so the Library opens offline. */
+const SUBJECTS_KEY = 'theorem:subjects-payload';
+
 export function clearContentCache() {
   cache = null;
   inflight = null;
+  AsyncStorage.removeItem(SUBJECTS_KEY).catch(() => {});
 }
 
 function shape(raw: RawSubjectsResponse): SubjectsPayload {
@@ -97,7 +104,20 @@ export async function getSubjectsPayload(force = false): Promise<SubjectsPayload
     .then((raw) => {
       const data = shape(raw);
       cache = { at: Date.now(), data };
+      AsyncStorage.setItem(SUBJECTS_KEY, JSON.stringify(raw)).catch(() => {});
       return data;
+    })
+    .catch(async (e) => {
+      // No connection: fall back to the last copy so downloaded content stays reachable.
+      if (e instanceof ApiError && e.isOffline) {
+        try {
+          const saved = await AsyncStorage.getItem(SUBJECTS_KEY);
+          if (saved) return shape(JSON.parse(saved) as RawSubjectsResponse);
+        } catch {
+          // fall through to the original error
+        }
+      }
+      throw e;
     })
     .finally(() => {
       inflight = null;
@@ -276,14 +296,34 @@ export type QuestionQuery = {
  */
 export async function getQuestions(query: QuestionQuery, maxPages = 20): Promise<Question[]> {
   const out: Question[] = [];
-  for (let page = 1; page <= maxPages; page++) {
-    const res = await apiFetch<{ questions: RawQuestion[]; hasNextPage: boolean }>(
-      `/api/mobile/questions${queryString({ ...query, page })}`
-    );
-    out.push(...res.questions.map(shapeQuestion));
-    if (!res.hasNextPage) break;
+  try {
+    for (let page = 1; page <= maxPages; page++) {
+      const res = await apiFetch<{ questions: RawQuestion[]; hasNextPage: boolean }>(
+        `/api/mobile/questions${queryString({ ...query, page })}`
+      );
+      out.push(...res.questions.map(shapeQuestion));
+      if (!res.hasNextPage) break;
+    }
+  } catch (e) {
+    // Offline: serve the downloaded pack, showing only what the online screen would show.
+    if (e instanceof ApiError && e.isOffline) {
+      const local = await readPackQuestions(query);
+      if (local.length > 0) return local.map((q) => shapeQuestion(hideAnswersLikeServer(q, query)));
+    }
+    throw e;
   }
   return out;
+}
+
+/**
+ * Packs hold answers for every question so offline practice can grade.
+ * Read screens must still behave exactly as online: MCQ answers appear only
+ * for past questions in Read Mode (theory model answers always do).
+ */
+function hideAnswersLikeServer(q: RawQuestion, query: QuestionQuery): RawQuestion {
+  if (q.type === 'THEORY') return q;
+  if (query.mode === 'read' && q.kind === 'PAST') return q;
+  return { ...q, correctOption: null, explanation: null };
 }
 
 /** Distinct years present in a list of past questions, newest first, with counts. */
@@ -298,10 +338,19 @@ export function yearsOf(questions: Question[]): { year: number; count: number }[
 /** Looks up specific questions (e.g. the student's bookmarks). Locked-section questions are omitted by the server. */
 export async function getQuestionsByIds(ids: string[]): Promise<Question[]> {
   const out: Question[] = [];
-  for (let i = 0; i < ids.length; i += 50) {
-    const chunk = ids.slice(i, i + 50);
-    const res = await apiFetch<{ questions: RawQuestion[] }>(`/api/mobile/questions${queryString({ ids: chunk.join(',') })}`);
-    out.push(...res.questions.map(shapeQuestion));
+  try {
+    for (let i = 0; i < ids.length; i += 50) {
+      const chunk = ids.slice(i, i + 50);
+      const res = await apiFetch<{ questions: RawQuestion[] }>(`/api/mobile/questions${queryString({ ids: chunk.join(',') })}`);
+      out.push(...res.questions.map(shapeQuestion));
+    }
+  } catch (e) {
+    if (e instanceof ApiError && e.isOffline) {
+      // Bookmarks offline: only the questions that live in downloaded packs. Answers stay hidden, as online.
+      const local = await readPackQuestionsByIds(ids);
+      if (local.length > 0) return local.map((q) => shapeQuestion(hideAnswersLikeServer(q, { kind: q.kind })));
+    }
+    throw e;
   }
   return out;
 }
@@ -313,6 +362,14 @@ export type PastYear = { year: number; count: number; lockedCount: number };
 
 /** Years that have past questions for a subject, newest first (powers "Browse by year"). */
 export async function getPastYears(subjectId: string): Promise<PastYear[]> {
-  const res = await apiFetch<{ years: PastYear[] }>(`/api/mobile/questions/years${queryString({ subjectId })}`);
-  return res.years;
+  try {
+    const res = await apiFetch<{ years: PastYear[] }>(`/api/mobile/questions/years${queryString({ subjectId })}`);
+    return res.years;
+  } catch (e) {
+    if (e instanceof ApiError && e.isOffline) {
+      const local = await readPackPastYears(subjectId);
+      if (local.length > 0) return local;
+    }
+    throw e;
+  }
 }

@@ -32,7 +32,9 @@ export default function CbtResultsScreen() {
   const percent = session && session.questions.length > 0 ? Math.round((correct / session.questions.length) * 100) : 0;
   const subjectNames = session ? Array.from(new Set(session.questions.map((q) => q.subjectName))).join(', ') : '';
   const timeUsedSeconds = session && session.submittedAt ? Math.round((session.submittedAt - session.startedAt) / 1000) : 0;
-  const timeUsedLabel = `${Math.floor(timeUsedSeconds / 60)}m ${timeUsedSeconds % 60}s of ${Math.floor((session?.timeLimitSeconds ?? 0) / 60)}m`;
+  const timeUsedLabel = session?.config.untimed
+    ? `${Math.floor(timeUsedSeconds / 60)}m ${timeUsedSeconds % 60}s`
+    : `${Math.floor(timeUsedSeconds / 60)}m ${timeUsedSeconds % 60}s of ${Math.floor((session?.timeLimitSeconds ?? 0) / 60)}m`;
   const dateLabel = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
   useEffect(() => {
@@ -81,7 +83,7 @@ export default function CbtResultsScreen() {
         </View>
 
         <Text style={[styles.niceWork, { color: colors.ink }]}>Nice work, {resolvedName}!</Text>
-        <Text style={[styles.sessionMeta, { color: colors.inkSoft }]}>{subjectNames} · {session.config.mode === 'exam' ? 'Exam Simulation' : 'Practice CBT'}</Text>
+        <Text style={[styles.sessionMeta, { color: colors.inkSoft }]}>{subjectNames} · {session.config.mode === 'exam' ? 'Exam Simulation' : 'Practice CBT'}{session.config.local ? ' · Offline (not saved to history)' : ''}</Text>
 
         <View style={styles.statsRow}>
           <StatBox value={correct} label="Correct" color={colors.forest1} colors={colors} />

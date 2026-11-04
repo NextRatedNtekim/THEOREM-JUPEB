@@ -53,6 +53,25 @@ export function startExam(input: StartExamInput): Promise<StartedExam> {
   return apiFetch<StartedExam>('/api/mobile/exams/start', { method: 'POST', body: JSON.stringify(input) });
 }
 
+export type RevealedAnswer = {
+  questionId: string;
+  correctOption: Letter | null;
+  explanation: string | null;
+  images?: QuestionImage[];
+};
+
+/**
+ * Practice only: asks the server for ONE question's correct option and
+ * explanation before the attempt is submitted. The server refuses this for
+ * Exam Simulation (past-question) attempts.
+ */
+export function revealAnswer(attemptId: string, questionId: string): Promise<RevealedAnswer> {
+  return apiFetch<RevealedAnswer>(`/api/mobile/exams/${attemptId}/reveal`, {
+    method: 'POST',
+    body: JSON.stringify({ questionId }),
+  });
+}
+
 export type ExamResultQuestion = {
   id: string;
   text: string;

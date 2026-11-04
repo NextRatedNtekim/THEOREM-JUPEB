@@ -17,11 +17,11 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getNoteDownloadInfo, type StudyNote } from '../services/content';
+import { OFFLINE_GRACE_MS } from '../constants/offline';
 
 const ROOT = `${FileSystem.documentDirectory ?? ''}secure-notes/`;
 const META_PREFIX = 'theorem:secure-notes:';
-/** How long a downloaded note may be opened offline before the app must re-verify access online. */
-export const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+export { OFFLINE_GRACE_MS };
 
 export type LocalNote = {
   noteId: string;
