@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { View, Text, Pressable, StyleSheet, Animated, Easing } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { Lock, ShieldCheck } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -55,7 +56,10 @@ export default function PaymentProcessingScreen() {
       try {
         const checkout = await startPremiumCheckout();
         setLastCheckout(checkout.reference);
-        await WebBrowser.openBrowserAsync(checkout.authorizationUrl);
+        // An auth session (not a plain browser) so the page Paystack ends on can hand the
+        // student straight back to the app: CMS /api/payment/callback → theorem://premium-return.
+        // Whether they come back that way or just close the tab, the polling below confirms the payment.
+        await WebBrowser.openAuthSessionAsync(checkout.authorizationUrl, Linking.createURL('premium-return'));
         for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
           if (cancelled.current) return;
           // Ask the CMS to confirm with Paystack itself every other round — this unlocks
