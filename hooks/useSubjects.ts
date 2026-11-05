@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../lib/api';
 import { getSubjectsPayload, type Subject } from '../services/content';
 import { useAuth } from '../store/AuthContext';
+import { usePremium } from '../store/PremiumContext';
 
 /**
  * Loads the live Subject → Section → Topic hierarchy from the CMS.
@@ -47,6 +48,17 @@ export function useSubjects() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, user?.id]);
+
+  // Premium just switched on (or off): the lock flags in the Library are now wrong, so
+  // reload them straight away instead of waiting for the 60-second cache to expire.
+  const { isPremium: premiumNow } = usePremium();
+  const lastPremium = useRef(premiumNow);
+  useEffect(() => {
+    if (lastPremium.current === premiumNow) return;
+    lastPremium.current = premiumNow;
+    load(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [premiumNow]);
 
   const reload = () => load(true);
   return { subjects, isPremium, loading, error, reload, refresh: reload };

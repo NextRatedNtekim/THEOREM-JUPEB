@@ -8,7 +8,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
 import { PREMIUM_PRICE_NGN, usePremium } from '../../store/PremiumContext';
-import { startPremiumCheckout } from '../../services/account';
+import { startPremiumCheckout, verifyPremiumPayment } from '../../services/account';
 import { setLastCheckout } from '../../lib/checkout';
 import { errorMessage } from '../../lib/api';
 
@@ -58,6 +58,9 @@ export default function PaymentProcessingScreen() {
         await WebBrowser.openBrowserAsync(checkout.authorizationUrl);
         for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
           if (cancelled.current) return;
+          // Ask the CMS to confirm with Paystack itself every other round — this unlocks
+          // premium even if Paystack's webhook is late or not set up.
+          if (attempt % 2 === 0) await verifyPremiumPayment(checkout.reference).catch(() => {});
           const me = await refresh();
           if (me?.isPremium) {
             router.replace('/premium/success');

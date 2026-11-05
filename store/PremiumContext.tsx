@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { useAuth } from './AuthContext';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getMe, type Me } from '../services/account';
+import { useAuth } from './AuthContext';
 
 /**
  * Premium entitlement — REAL, and decided by the CMS.
@@ -14,7 +14,7 @@ import { getMe, type Me } from '../services/account';
  *
  * `refresh()` re-reads the status — call it after a checkout returns.
  */
-export const PREMIUM_PRICE_NGN = 4000;
+export const PREMIUM_PRICE_NGN = 4500;
 export const PREMIUM_DURATION_MONTHS = 9;
 
 export type Payment = { reference: string; amountKobo: number; createdAt: string };
