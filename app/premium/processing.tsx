@@ -10,7 +10,7 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
 import { PREMIUM_PRICE_NGN, usePremium } from '../../store/PremiumContext';
 import { startPremiumCheckout, verifyPremiumPayment } from '../../services/account';
-import { setLastCheckout } from '../../lib/checkout';
+import { claimConfirmation, resetConfirmationClaim, setLastCheckout } from '../../lib/checkout';
 import { errorMessage } from '../../lib/api';
 
 // After the checkout page closes, Paystack's webhook usually reaches the
@@ -56,6 +56,7 @@ export default function PaymentProcessingScreen() {
       try {
         const checkout = await startPremiumCheckout();
         setLastCheckout(checkout.reference);
+        resetConfirmationClaim();
         // An auth session (not a plain browser) so the page Paystack ends on can hand the
         // student straight back to the app: CMS /api/payment/callback → theorem://premium-return.
         // Whether they come back that way or just close the tab, the polling below confirms the payment.
@@ -67,12 +68,12 @@ export default function PaymentProcessingScreen() {
           if (attempt % 2 === 0) await verifyPremiumPayment(checkout.reference).catch(() => {});
           const me = await refresh();
           if (me?.isPremium) {
-            router.replace('/premium/success');
+            if (claimConfirmation()) router.replace('/premium/success');
             return;
           }
           await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
         }
-        if (!cancelled.current) router.replace('/premium/delayed');
+        if (!cancelled.current && claimConfirmation()) router.replace('/premium/delayed');
       } catch (e) {
         if (cancelled.current) return;
         router.replace({ pathname: '/premium/failed', params: { message: errorMessage(e, 'We could not start the payment.') } });

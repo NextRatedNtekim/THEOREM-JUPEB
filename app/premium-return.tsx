@@ -5,20 +5,22 @@ import { GlassBackground } from '../components/ui/GlassBackground';
 import { GlassColors } from '../constants/glass-colors';
 import { usePremium } from '../store/PremiumContext';
 import { verifyPremiumPayment } from '../services/account';
-import { setLastCheckout } from '../lib/checkout';
+import { claimConfirmation, getLastCheckout, resetConfirmationClaim, setLastCheckout } from '../lib/checkout';
+
+const POLL_INTERVAL_MS = 2000;
+const MAX_ATTEMPTS = 15; // ~30 seconds
 
 /**
- * Landing route for the deep link `theorem://premium-return?reference=…`, which
- * the CMS's payment page opens after Paystack's "Payment Successful" screen.
+ * The page the student lands on when Paystack hands them back to the app
+ * (deep link `theorem://premium-return?reference=…`).
  *
- * Normally the Payment-processing screen is still underneath, polling — so
- * this just steps aside and lets it finish (it unlocks and routes to
- * Success). Only if that screen is gone (the app was restarted while the
- * student was paying) does this confirm the payment itself. Premium is
- * never granted here: only the server confirms it.
+ * This screen confirms the payment itself, right away: it asks the CMS to
+ * check the reference with Paystack, then reloads the premium status, and
+ * keeps going until premium is on (or it gives up and shows the "payment
+ * delayed" screen). It does not depend on any other screen noticing that the
+ * browser closed. Premium is never granted here — only the server decides.
  *
- * Needs to exist as a real route — otherwise Expo Router shows "Unmatched Route"
- * when the OS hands the deep link to the app.
+ * It must exist as a real route, or Expo Router shows "Unmatched Route".
  */
 export default function PremiumReturnScreen() {
   const router = useRouter();
@@ -29,28 +31,36 @@ export default function PremiumReturnScreen() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
+    let stopped = false;
 
     (async () => {
-      const ref = typeof reference === 'string' ? reference : '';
-      if (ref) {
-        setLastCheckout(ref);
-        for (let attempt = 0; attempt < 4; attempt++) {
-          await verifyPremiumPayment(ref).catch(() => {});
-          const me = await refresh();
-          if (me?.isPremium) {
-            router.replace('/premium/success');
-            return;
-          }
-          await new Promise((r) => setTimeout(r, 2500));
-        }
+      // The reference from the link wins; fall back to the one saved when checkout began.
+      const fromLink = typeof reference === 'string' ? reference : '';
+      const ref = fromLink || getLastCheckout()?.reference || '';
+      if (fromLink && getLastCheckout()?.reference !== fromLink) {
+        setLastCheckout(fromLink);
+        resetConfirmationClaim();
       }
-      router.replace('/premium/delayed');
+
+      for (let attempt = 0; attempt < MAX_ATTEMPTS && !stopped; attempt++) {
+        if (ref) {
+          const result = await verifyPremiumPayment(ref).catch(() => null);
+          // Paid but flagged for review (short payment / unknown student): waiting won't fix it.
+          if (result && (result.status === 'underpaid' || result.status === 'unmatched_user')) break;
+        }
+        const me = await refresh();
+        if (me?.isPremium) {
+          if (claimConfirmation()) router.replace('/premium/success');
+          return;
+        }
+        await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+      }
+      if (!stopped && claimConfirmation()) router.replace('/premium/delayed');
     })();
+
+    return () => {
+      stopped = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
