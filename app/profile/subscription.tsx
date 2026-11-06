@@ -1,15 +1,15 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, Linking, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { supportWhatsAppUrl } from '../../constants/support';
 import { Crown, Download, MessageCircle, RefreshCw } from 'lucide-react-native';
+import React from 'react';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { type GlassColorSet } from '../../constants/glass-colors';
-import { useTheme } from '../../store/ThemeContext';
+import { supportWhatsAppUrl } from '../../constants/support';
 import { usePremium } from '../../store/PremiumContext';
+import { useTheme } from '../../store/ThemeContext';
 
 /** Matches Screen 28. Real data from PremiumContext where it exists. */
 export default function SubscriptionPaymentsScreen() {
@@ -80,7 +80,7 @@ export default function SubscriptionPaymentsScreen() {
                 <Text style={[styles.freeTitle, { color: colors.ink }]}>You're on the Free plan</Text>
                 <Text style={[styles.freeSub, { color: colors.inkSoft }]}>Upgrade to unlock premium notes, question banks, past questions and CBT resources.</Text>
                 <Pressable style={[styles.upgradeBtn, { backgroundColor: colors.lime }]} onPress={() => router.push('/premium/upgrade')}>
-                  <Text style={styles.upgradeBtnLabel}>Upgrade to Premium — ₦4,000</Text>
+                  <Text style={styles.upgradeBtnLabel}>Upgrade to Premium — ₦4,500</Text>
                 </Pressable>
               </View>
             </GlassSurface>

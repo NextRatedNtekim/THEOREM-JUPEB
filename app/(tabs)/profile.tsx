@@ -1,20 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import * as Notifications from 'expo-notifications';
-import { View, Text, ScrollView, Pressable, StyleSheet, Switch, Alert, ActivityIndicator, Modal, TextInput } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Bell, Pencil, Crown, FileText, Lock, BellRing, Users, LogOut, ChevronRight, GraduationCap, Sun, Moon, SmartphoneNfc } from 'lucide-react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import * as Notifications from 'expo-notifications';
+import { useRouter } from 'expo-router';
+import { Bell, BellRing, ChevronRight, Crown, FileText, GraduationCap, Lock, LogOut, Moon, Pencil, SmartphoneNfc, Sun, Users } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from '../../components/ui/Avatar';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
-import { Avatar } from '../../components/ui/Avatar';
-import { GlassColors, type GlassColorSet } from '../../constants/glass-colors';
-import { usePremium } from '../../store/PremiumContext';
-import { useAuth } from '../../store/AuthContext';
-import { useStudentProfile } from '../../store/StudentProfileContext';
-import { useNotifications } from '../../store/NotificationsContext';
-import { useTheme, type ThemePreference } from '../../store/ThemeContext';
+import { type GlassColorSet } from '../../constants/glass-colors';
 import { registerForPush, unregisterPush } from '../../lib/push';
+import { useAuth } from '../../store/AuthContext';
+import { useNotifications } from '../../store/NotificationsContext';
+import { usePremium } from '../../store/PremiumContext';
+import { useStudentProfile } from '../../store/StudentProfileContext';
+import { useTheme, type ThemePreference } from '../../store/ThemeContext';
 
 // Adapts a Material Icons glyph to the {size, color} prop shape
 // SettingsRow/ToggleRow expect from Lucide icons, so Device management
@@ -186,7 +186,7 @@ export default function ProfileScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.premiumTitle, { color: colors.ink }]}>Upgrade to Premium</Text>
-                <Text style={[styles.premiumSub, { color: colors.inkSoft, opacity: 0.6 }]}>₦4,000 for 9 months of full access</Text>
+                <Text style={[styles.premiumSub, { color: colors.inkSoft, opacity: 0.6 }]}>₦4,500 for 9 months of full access</Text>
               </View>
               <ChevronRight size={16} color={colors.inkSoft} strokeWidth={2} opacity={0.4} />
             </Pressable>

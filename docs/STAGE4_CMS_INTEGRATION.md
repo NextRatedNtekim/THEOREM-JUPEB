@@ -98,7 +98,7 @@ section locks its notes, topics, past and practice questions.
 1. **Subject categories** (`constants/subjectTracks.ts`): the CMS has no Science / Management / Arts concept, but the setup flow needs one. The mapping is by course code and follows standard JUPEB grouping — **confirm it**. Subjects whose code isn't listed appear under every category.
 2. **Universities** (`constants/universities.ts`): the original placeholder list of **4** universities, unchanged. Supply the full list, or add a university model + endpoint to the CMS.
 3. **Course codes** must match: the CMS subject's course code (e.g. `CHE`) is what links a subject to its category above.
-4. **Premium price/duration** shown in the UI are constants (₦4,000, 9 months) in `PremiumContext.tsx`; the CMS charges `PAYSTACK_EXPECTED_AMOUNT_KOBO` — keep them in sync.
+4. **Premium price/duration** shown in the UI are constants (₦4,500, 9 months) in `PremiumContext.tsx`; the CMS charges `PAYSTACK_EXPECTED_AMOUNT_KOBO` — keep them in sync.
 
 ## 9. CMS changes made to support the app (in the CMS zip)
 

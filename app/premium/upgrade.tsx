@@ -1,9 +1,9 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
-import { ChevronLeft, Crown, Check, ShieldCheck } from 'lucide-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { Check, ChevronLeft, Crown, ShieldCheck } from 'lucide-react-native';
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
 
@@ -43,7 +43,7 @@ export default function PremiumUpgradeScreen() {
           <View style={styles.oneTimeTag}>
             <Text style={styles.oneTimeTagLabel}>One-time payment</Text>
           </View>
-          <Text style={styles.price}>₦4,000</Text>
+          <Text style={styles.price}>₦4,500</Text>
           <Text style={styles.priceSub}>9 months of full access</Text>
         </LinearGradient>
 
@@ -66,7 +66,7 @@ export default function PremiumUpgradeScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Pressable style={styles.ctaBtn} onPress={() => router.push('/premium/processing')}>
-          <Text style={styles.ctaLabel}>Pay ₦4,000 with Paystack</Text>
+          <Text style={styles.ctaLabel}>Pay ₦4,500 with Paystack</Text>
         </Pressable>
       </View>
     </View>

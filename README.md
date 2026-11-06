@@ -15,7 +15,7 @@ THEOREM JUPEB helps students preparing for the JUPEB (Joint Universities Prelimi
 - Offline-capable study materials and practice tests
 - Computer-Based Test (CBT) simulation for exam practice
 - Analytics tab for tracking study progress
-- Premium subscription: ₦4,000 / 9 months, via Paystack
+- Premium subscription: ₦4,500 / 9 months, via Paystack
 - Clean, modern UI with a glass-style iOS-inspired aesthetic
 
 > Add or adjust feature bullets above as the app's scope is finalized.
