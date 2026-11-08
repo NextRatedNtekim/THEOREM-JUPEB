@@ -5,6 +5,7 @@ import { getSubjects, type QuestionImage } from '../services/content';
 import { ApiError } from '../lib/api';
 import { currentUserId, readPackPracticeMcq } from '../lib/offlinePacks';
 import { enqueueAttempt, flushOfflineAttempts, newClientId } from '../lib/offlineAttempts';
+import { readCachedPremium } from '../lib/premiumCache';
 import { revealAnswer as fetchRevealedAnswer, startExam, submitExam, type ExamQuestion, type ExamSource, type Letter } from '../services/exams';
 
 /**
@@ -136,39 +137,39 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
     []
   );
 
-  const startSession = useCallback(
-    async (config: CbtConfig) => {
-      const source: ExamSource = config.mode === 'practice' ? 'PRACTICE' : 'PAST';
-      const base = {
-        source,
-        questionCount: Math.min(100, Math.max(1, config.requestedQuestionCount)),
-        // Untimed practice still needs a duration for the server; use the
-        // maximum so it can never be flagged overtime in practice.
-        durationSeconds: config.untimed ? 4 * 3600 : Math.min(4 * 3600, Math.max(60, config.timeLimitMinutes * 60)),
-      };
-      // One subject → a subject exam (optionally scoped to a section/topic).
-      // Several subjects → a mixed exam restricted to the student's own subjects.
-      const input =
-        config.subjectIds.length === 1
-          ? { ...base, mode: 'SUBJECT' as const, subjectId: config.subjectIds[0], sectionId: config.sectionId, topicId: config.topicId }
-          : { ...base, mode: 'MIXED' as const, subjectIds: config.subjectIds };
-      return begin(config, input);
-    },
-    [begin]
-  );
-
-  /** Builds an untimed practice session from a downloaded pack. Resolves to the number of questions, 0 if none are downloaded. */
+  /**
+   * Builds a practice session from the downloaded sections — used when there is no connection.
+   * Library practice is untimed with "Show answer"; Practice CBT is timed over the chosen
+   * subjects. Resolves to the number of questions, 0 if nothing is downloaded for the selection.
+   */
   const startLocalPractice = useCallback(async (config: CbtConfig) => {
-    const pool = await readPackPracticeMcq({ subjectId: config.subjectIds[0], sectionId: config.sectionId, topicId: config.topicId });
+    const pool = await readPackPracticeMcq({ subjectIds: config.subjectIds, sectionId: config.sectionId, topicId: config.topicId });
     if (pool.length === 0) return 0;
 
-    // Fisher–Yates, like the server's draw.
-    const picked = [...pool];
+    // Shuffle each subject's questions (Fisher–Yates), then take them in turns so a
+    // multi-subject CBT is spread across the subjects instead of dominated by one.
+    const bySubject = new Map<string, typeof pool>();
+    for (const q of pool) bySubject.set(q.subjectId, [...(bySubject.get(q.subjectId) ?? []), q]);
+    for (const list of bySubject.values()) {
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+    }
+    const lists = [...bySubject.values()];
+    const wanted = Math.min(config.requestedQuestionCount, pool.length);
+    const picked: typeof pool = [];
+    for (let round = 0; picked.length < wanted; round++) {
+      for (const list of lists) {
+        if (round < list.length && picked.length < wanted) picked.push(list[round]);
+      }
+    }
+    // Interleaving keeps subjects together in blocks; shuffle the final order like the server does.
     for (let i = picked.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [picked[i], picked[j]] = [picked[j], picked[i]];
     }
-    const chosen = picked.slice(0, Math.min(config.requestedQuestionCount, picked.length));
+    const chosen = picked;
 
     const subjects = await getSubjects().catch(() => []);
     const nameOf = (id: string) => subjects.find((s) => s.id === id)?.name ?? 'Subject';
@@ -203,13 +204,49 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
       answers: new Array(questions.length).fill(null),
       currentIndex: 0,
       startedAt: Date.now(),
-      timeLimitSeconds: 0,
+      timeLimitSeconds: config.untimed ? 0 : Math.max(60, config.timeLimitMinutes * 60),
       submittedAt: null,
       score: null,
       overtime: false,
     });
     return questions.length;
   }, []);
+
+  const startSession = useCallback(
+    async (config: CbtConfig) => {
+      const source: ExamSource = config.mode === 'practice' ? 'PRACTICE' : 'PAST';
+      const base = {
+        source,
+        // Library practice is the only thing free students may start; everything else is CBT (Premium).
+        origin: config.untimed ? ('LIBRARY' as const) : ('CBT' as const),
+        questionCount: Math.min(100, Math.max(1, config.requestedQuestionCount)),
+        // Untimed practice still needs a duration for the server; use the
+        // maximum so it can never be flagged overtime in practice.
+        durationSeconds: config.untimed ? 4 * 3600 : Math.min(4 * 3600, Math.max(60, config.timeLimitMinutes * 60)),
+      };
+      // One subject → a subject exam (optionally scoped to a section/topic).
+      // Several subjects → a mixed exam restricted to the student's own subjects.
+      const input =
+        config.subjectIds.length === 1
+          ? { ...base, mode: 'SUBJECT' as const, subjectId: config.subjectIds[0], sectionId: config.sectionId, topicId: config.topicId }
+          : { ...base, mode: 'MIXED' as const, subjectIds: config.subjectIds };
+      try {
+        return await begin(config, input);
+      } catch (e) {
+        // No connection: a Premium student can still take a Practice CBT from the sections they
+        // downloaded (the Exam Simulation needs the internet). Premium is the remembered status.
+        if (e instanceof ApiError && e.isOffline && config.mode === 'practice' && !config.untimed) {
+          const userId = await currentUserId();
+          if (userId && (await readCachedPremium(userId))) {
+            const started = await startLocalPractice(config);
+            if (started > 0) return started;
+          }
+        }
+        throw e;
+      }
+    },
+    [begin, startLocalPractice]
+  );
 
   const startTopicPractice = useCallback(
     async ({ subjectId, sectionId, topicId }: { subjectId: string; sectionId?: string; topicId?: string }) => {
@@ -316,9 +353,12 @@ export function CbtSessionProvider({ children }: { children: React.ReactNode }) 
       if (userId) {
         await enqueueAttempt(userId, {
           clientId: current.attemptId.slice('local:'.length),
-          subjectId: current.config.subjectIds[0],
+          ...(current.config.subjectIds.length === 1
+            ? { mode: 'SUBJECT' as const, subjectId: current.config.subjectIds[0] }
+            : { mode: 'MIXED' as const, subjectIds: current.config.subjectIds }),
           sectionId: current.config.sectionId,
           topicId: current.config.topicId,
+          timeLimitSeconds: current.config.untimed ? undefined : current.timeLimitSeconds,
           startedAt: new Date(current.startedAt).toISOString(),
           submittedAt: new Date(finishedAt).toISOString(),
           answers: current.questions.map((q, i) => ({

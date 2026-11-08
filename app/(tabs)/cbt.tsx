@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Check, Minus, Plus, Clock, GraduationCap, ChevronRight, History } from 'lucide-react-native';
+import { Check, Minus, Plus, Clock, GraduationCap, ChevronRight, History, Lock } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassSurface } from '../../components/ui/GlassSurface';
@@ -12,6 +12,7 @@ import { ApiError, errorMessage } from '../../lib/api';
 import { ErrorState, LoadingState } from '../../components/ui/AsyncState';
 import { useCbtSession } from '../../store/CbtSessionContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
+import { usePremium } from '../../store/PremiumContext';
 
 const MAX_SUBJECTS = 3;
 const MIN_QUESTIONS = 1;
@@ -19,6 +20,7 @@ const MAX_QUESTIONS = 50;
 
 export default function CbtSetupScreen() {
   const router = useRouter();
+  const { isPremium } = usePremium();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { startSession } = useCbtSession();
@@ -47,6 +49,11 @@ export default function CbtSetupScreen() {
   const adjustQuestions = (delta: number) => setNumQuestions((n) => Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, n + delta)));
 
   const handleStart = async () => {
+    // CBT is Premium only: free students are sent to upgrade (the server enforces this too).
+    if (!isPremium) {
+      router.push('/premium/upgrade');
+      return;
+    }
     if (selectedSubjectIds.length === 0 || starting) return;
     setStarting(true);
     try {
@@ -71,6 +78,11 @@ export default function CbtSetupScreen() {
       if (e instanceof ApiError && e.isPremiumRequired) router.push('/premium/upgrade');
       else if (e instanceof ApiError && e.status === 400) {
         Alert.alert('No practice questions yet', 'These subjects don\u2019t have published practice questions yet.');
+      } else if (e instanceof ApiError && e.isOffline) {
+        Alert.alert(
+          "You're offline",
+          'Practice CBT works offline from the sections you have downloaded. While online, open Library → Download Center and download the sections for these subjects, then try again. If you downloaded them more than a week ago, connect once to renew offline access.'
+        );
       } else Alert.alert('Could not start the exam', errorMessage(e));
     } finally {
       setStarting(false);
@@ -144,8 +156,18 @@ export default function CbtSetupScreen() {
               </View>
             </GlassSurface>
 
-            <Pressable style={[styles.startBtn, { backgroundColor: colors.lime }, selectedSubjectIds.length === 0 && { opacity: 0.5 }]} disabled={selectedSubjectIds.length === 0 || starting} onPress={handleStart}>
-              <Text style={styles.startBtnLabel}>Start practice CBT</Text>
+            {!isPremium && (
+              <GlassSurface borderRadius={16} style={{ marginBottom: 14 }}>
+                <View style={styles.timerNote}>
+                  <Lock size={15} color={colors.forest1} strokeWidth={2} />
+                  <Text style={[styles.timerNoteText, { color: colors.ink }]}>CBT is a Premium feature. Unlock Premium to practise with timed CBT and the JUPEB exam simulation.</Text>
+                </View>
+              </GlassSurface>
+            )}
+
+            <Pressable style={[styles.startBtn, { backgroundColor: colors.lime, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 }, isPremium && selectedSubjectIds.length === 0 && { opacity: 0.5 }]} disabled={isPremium && (selectedSubjectIds.length === 0 || starting)} onPress={handleStart}>
+              {!isPremium && <Lock size={16} color="#173404" strokeWidth={2.4} />}
+              <Text style={styles.startBtnLabel}>{isPremium ? 'Start practice CBT' : 'Unlock CBT with Premium'}</Text>
             </Pressable>
 
             <GlassSurface borderRadius={18} style={{ marginTop: 14 }}>

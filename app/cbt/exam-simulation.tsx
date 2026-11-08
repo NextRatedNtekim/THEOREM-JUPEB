@@ -10,6 +10,7 @@ import { resolveSubjects } from '../../services/content';
 import { useSubjects } from '../../hooks/useSubjects';
 import { ApiError, errorMessage } from '../../lib/api';
 import { useCbtSession } from '../../store/CbtSessionContext';
+import { usePremium } from '../../store/PremiumContext';
 import { useStudentProfile } from '../../store/StudentProfileContext';
 
 const EXAM_SUBJECT_COUNT = 3;
@@ -20,6 +21,7 @@ export default function ExamSimulationScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { startSession } = useCbtSession();
+  const { isPremium } = usePremium();
   const { subjectIds: chosenSubjectIds } = useStudentProfile();
   // Live subjects from the CMS; default = the student's own 3-subject combination.
   const { subjects } = useSubjects();
@@ -41,6 +43,11 @@ export default function ExamSimulationScreen() {
   };
 
   const handleBegin = async () => {
+    // CBT is Premium only: free students are sent to upgrade (the server enforces this too).
+    if (!isPremium) {
+      router.push('/premium/upgrade');
+      return;
+    }
     if (selectedIds.length !== EXAM_SUBJECT_COUNT || starting) return;
     setStarting(true);
     try {
@@ -64,6 +71,8 @@ export default function ExamSimulationScreen() {
       if (e instanceof ApiError && e.isPremiumRequired) router.push('/premium/upgrade');
       else if (e instanceof ApiError && e.status === 400) {
         Alert.alert('No past questions yet', 'These subjects don\u2019t have published past questions yet.');
+      } else if (e instanceof ApiError && e.isOffline) {
+        Alert.alert('Internet needed', 'The exam simulation uses the official past-question set and needs an internet connection. Practice CBT works offline from downloaded sections.');
       } else Alert.alert('Could not start the exam', errorMessage(e));
     } finally {
       setStarting(false);
@@ -122,8 +131,8 @@ export default function ExamSimulationScreen() {
           </View>
         </View>
 
-        <Pressable style={[styles.beginBtn, selectedIds.length !== EXAM_SUBJECT_COUNT && { opacity: 0.5 }]} disabled={selectedIds.length !== EXAM_SUBJECT_COUNT || starting} onPress={handleBegin}>
-          <Text style={styles.beginLabel}>{starting ? 'Starting…' : 'Begin exam simulation'}</Text>
+        <Pressable style={[styles.beginBtn, isPremium && selectedIds.length !== EXAM_SUBJECT_COUNT && { opacity: 0.5 }]} disabled={isPremium && (selectedIds.length !== EXAM_SUBJECT_COUNT || starting)} onPress={handleBegin}>
+          <Text style={styles.beginLabel}>{!isPremium ? 'Unlock exam simulation with Premium' : starting ? 'Starting…' : 'Begin exam simulation'}</Text>
         </Pressable>
       </ScrollView>
     </View>

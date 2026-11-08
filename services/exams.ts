@@ -47,6 +47,8 @@ export type StartExamInput = {
   topicId?: string;
   questionCount: number;
   durationSeconds: number;
+  /** LIBRARY = untimed Library practice (free on free sections). CBT (default) = Premium only. */
+  origin?: 'LIBRARY' | 'CBT';
 };
 
 export function startExam(input: StartExamInput): Promise<StartedExam> {

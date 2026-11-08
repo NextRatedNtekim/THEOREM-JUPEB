@@ -8,6 +8,7 @@ import { registerForPush, unregisterPush } from '../lib/push';
 import { clearAllSecureNotes } from '../lib/secureNotes';
 import { clearAllOfflinePacks, currentUserId } from '../lib/offlinePacks';
 import { clearOfflineAttempts, flushOfflineAttempts } from '../lib/offlineAttempts';
+import { clearCachedPremium } from '../lib/premiumCache';
 import { clearSetupComplete } from '../lib/session';
 
 // Required once per app, at module scope, per expo-web-browser's own
@@ -250,6 +251,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Same for downloaded questions (offline packs).
     await clearAllOfflinePacks();
     await clearOfflineAttempts();
+    await clearCachedPremium();
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) await supabase.auth.signOut({ scope: 'local' });
   }, []);

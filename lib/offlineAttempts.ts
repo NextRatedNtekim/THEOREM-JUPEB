@@ -19,7 +19,12 @@ const keyFor = (userId: string) => `${KEY_PREFIX}${userId}`;
 
 export type QueuedAttempt = {
   clientId: string;
-  subjectId: string;
+  /** SUBJECT (default) = one subject; MIXED = several (a Practice CBT). */
+  mode?: 'SUBJECT' | 'MIXED';
+  subjectId?: string;
+  subjectIds?: string[];
+  /** Practice CBT's time limit; left off for untimed Library practice. */
+  timeLimitSeconds?: number;
   sectionId?: string;
   topicId?: string;
   startedAt: string;

@@ -1,4 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError } from '../lib/api';
+import { readCachedPremium, saveCachedPremium } from '../lib/premiumCache';
 import { getMe, type Me } from '../services/account';
 import { useAuth } from './AuthContext';
 
@@ -57,8 +59,19 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
       if (mine !== requestId.current) return null; // a newer request (or sign-out) superseded this one
       setData(me);
       setError(null);
+      saveCachedPremium(user.id, me.isPremium ? me.premiumUntil : null);
       return me;
-    } catch {
+    } catch (e) {
+      // No connection: a student who was Premium when last online stays Premium (for up to
+      // 7 days) so downloaded content and offline CBT keep working. Online checks decide again.
+      if (e instanceof ApiError && e.isOffline) {
+        const until = await readCachedPremium(user.id);
+        if (until && mine === requestId.current) {
+          setData((prev) => ({ ...(prev ?? { id: user.id, email: null }), isPremium: true, premiumUntil: until }) as ServerStatus);
+          setError(null);
+          return null;
+        }
+      }
       if (mine === requestId.current) setError('Could not check your subscription.');
       return null;
     } finally {

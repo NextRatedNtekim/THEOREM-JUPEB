@@ -18,19 +18,19 @@
  *    and keeping the content forever doesn't work.
  *  - Everything is per account and wiped on sign-out.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
-import { OFFLINE_GRACE_MS } from '../constants/offline';
-import type { ImageSlot, QuestionQuery } from '../services/content';
-import { ApiError, apiFetch } from './api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { apiFetch, ApiError } from './api';
 import { supabase } from './supabase';
+import { OFFLINE_GRACE_MS } from '../constants/offline';
+import type { QuestionQuery } from '../services/content';
 
 const ROOT = `${FileSystem.documentDirectory ?? ''}offline-packs/`;
 const META_PREFIX = 'theorem:offline-packs:';
 
 // ───────────── Types ─────────────
 
-export type PackImage = { id: string; slot: ImageSlot; url: string; fileName: string; position: number };
+export type PackImage = { id: string; slot: string; url: string; fileName: string; position: number };
 
 /** A question as stored in a pack — the same raw shape the questions API returns, plus answers. */
 export type PackQuestion = {
@@ -335,8 +335,14 @@ export async function readPackPastYears(subjectId: string): Promise<{ year: numb
 }
 
 /** Objective practice questions (with answers) for an offline practice session. */
-export async function readPackPracticeMcq(scope: { sectionId?: string; subjectId: string; topicId?: string }): Promise<PackQuestion[]> {
-  return (await usableQuestions({ sectionId: scope.sectionId, subjectId: scope.subjectId })).filter(
-    (q) => q.kind === 'PRACTICE' && q.type === 'MCQ' && q.correctOption && (!scope.topicId || q.topicId === scope.topicId)
+export async function readPackPracticeMcq(scope: { sectionId?: string; subjectIds: string[]; topicId?: string }): Promise<PackQuestion[]> {
+  const wanted = new Set(scope.subjectIds);
+  return (await usableQuestions({ sectionId: scope.sectionId })).filter(
+    (q) =>
+      wanted.has(q.subjectId) &&
+      q.kind === 'PRACTICE' &&
+      q.type === 'MCQ' &&
+      q.correctOption &&
+      (!scope.topicId || q.topicId === scope.topicId)
   );
 }

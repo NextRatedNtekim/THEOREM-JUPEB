@@ -3,7 +3,7 @@
     "name": "Theorem jupeb",
     "slug": "theorem-jupeb",
     "scheme": "theorem",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/logo/app-icon.png",
