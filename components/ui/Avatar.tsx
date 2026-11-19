@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, ActivityIndicator, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera } from 'lucide-react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GlassColors } from '../../constants/glass-colors';
-import { supabase, AVATAR_BUCKET } from '../../lib/supabase';
+import { AVATAR_BUCKET, supabase } from '../../lib/supabase';
 import { useAuth } from '../../store/AuthContext';
 
 type Props = {
@@ -50,14 +50,10 @@ export function Avatar({ avatarUrl, initials, size = 50, onUploaded }: Props) {
   const handlePick = async () => {
     if (uploading || !user) return;
 
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Permission needed', 'Allow photo library access to change your profile picture.');
-      return;
-    }
-
+    // No permission request needed: launchImageLibraryAsync uses the
+    // system photo picker, which doesn't require gallery access.
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.8,
