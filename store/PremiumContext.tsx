@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AppState } from 'react-native';
 import { ApiError } from '../lib/api';
+import { checkoutInFlight, readPendingCheckouts, removePendingCheckout } from '../lib/checkout';
 import { readCachedPremium, saveCachedPremium } from '../lib/premiumCache';
-import { getMe, type Me } from '../services/account';
+import { getMe, verifyPremiumPayment, type Me } from '../services/account';
 import { useAuth } from './AuthContext';
 
 /**
@@ -18,6 +20,9 @@ import { useAuth } from './AuthContext';
  */
 export const PREMIUM_PRICE_NGN = 4500;
 export const PREMIUM_DURATION_MONTHS = 9;
+
+/** Don't re-check saved payments more often than this (resume can fire repeatedly). */
+const RECONCILE_MIN_GAP_MS = 20_000;
 
 export type Payment = { reference: string; amountKobo: number; createdAt: string };
 
@@ -46,6 +51,8 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
+  const reconciling = useRef(false);
+  const lastReconcile = useRef(0);
 
   const refresh = useCallback(async (): Promise<Me | null> => {
     if (!user) {
@@ -79,6 +86,53 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user]);
 
+  /**
+   * Re-checks any payment that was started but never confirmed, e.g. because
+   * the app was closed while the student was paying. Asks the CMS to verify
+   * each saved Paystack reference (safe to repeat: the CMS answers
+   * "already_processed" for one it has handled) and reloads premium status.
+   * Premium is still only ever granted by the server.
+   */
+  const reconcilePending = useCallback(async () => {
+    if (!user || reconciling.current) return;
+    if (Date.now() - lastReconcile.current < RECONCILE_MIN_GAP_MS) return;
+    reconciling.current = true;
+    lastReconcile.current = Date.now();
+    try {
+      const pending = await readPendingCheckouts(user.id);
+      let newlyGranted = false;
+      for (const item of pending) {
+        const result = await verifyPremiumPayment(item.reference).catch(() => null);
+        if (!result) break; // offline / server hiccup: try again on the next launch or resume
+        if (result.status === 'granted' || result.status === 'already_processed') {
+          await removePendingCheckout(item.reference);
+          if (result.status === 'granted') newlyGranted = true;
+        } else if (result.status === 'underpaid' || result.status === 'unmatched_user') {
+          // Paid but flagged for review: waiting won't fix it, so stop re-checking. Support resolves it.
+          await removePendingCheckout(item.reference);
+        }
+        // 'not_successful': keep it; the checkout may still be completing (or was abandoned and will expire).
+      }
+      if (pending.length) {
+        const me = await refresh();
+        if (newlyGranted && me?.isPremium && !checkoutInFlight()) {
+          Alert.alert('Premium unlocked', 'Your payment was confirmed and Premium is now active on your account.');
+        }
+      }
+    } finally {
+      reconciling.current = false;
+    }
+  }, [user, refresh]);
+
+  // Coming back to the app (e.g. from the banking app) re-checks saved payments.
+  useEffect(() => {
+    if (!user) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') reconcilePending();
+    });
+    return () => sub.remove();
+  }, [user, reconcilePending]);
+
   useEffect(() => {
     if (status === 'loading') return;
     if (!user) {
@@ -89,6 +143,7 @@ export function PremiumProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     refresh();
+    reconcilePending(); // app launch: settle any payment that was interrupted last time
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, user?.id]);
 

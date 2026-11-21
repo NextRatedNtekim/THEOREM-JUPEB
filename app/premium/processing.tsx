@@ -10,7 +10,8 @@ import { GlassBackground } from '../../components/ui/GlassBackground';
 import { GlassColors } from '../../constants/glass-colors';
 import { PREMIUM_PRICE_NGN, usePremium } from '../../store/PremiumContext';
 import { startPremiumCheckout, verifyPremiumPayment } from '../../services/account';
-import { claimConfirmation, resetConfirmationClaim, setLastCheckout } from '../../lib/checkout';
+import { addPendingCheckout, claimConfirmation, removePendingCheckout, resetConfirmationClaim, setLastCheckout, trackCheckoutInFlight } from '../../lib/checkout';
+import { useAuth } from '../../store/AuthContext';
 import { errorMessage } from '../../lib/api';
 
 // After the checkout page closes, Paystack's webhook usually reaches the
@@ -25,6 +26,7 @@ export default function PaymentProcessingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { refresh } = usePremium();
+  const { user } = useAuth();
   const cancelled = useRef(false);
   const rotation = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0.9)).current;
@@ -52,11 +54,15 @@ export default function PaymentProcessingScreen() {
   // Premium is never granted by this screen — only confirmed by the server.
   useEffect(() => {
     cancelled.current = false;
+    const endInFlight = trackCheckoutInFlight();
     (async () => {
       try {
         const checkout = await startPremiumCheckout();
         setLastCheckout(checkout.reference);
         resetConfirmationClaim();
+        // Saved on the phone BEFORE the Paystack page opens: if the app is closed while the student
+        // pays, the payment is still re-checked the next time the app starts or resumes.
+        if (user) await addPendingCheckout(user.id, checkout.reference);
         // An auth session (not a plain browser) so the page Paystack ends on can hand the
         // student straight back to the app: CMS /api/payment/callback → theorem://premium-return.
         // Whether they come back that way or just close the tab, the polling below confirms the payment.
@@ -68,6 +74,7 @@ export default function PaymentProcessingScreen() {
           if (attempt % 2 === 0) await verifyPremiumPayment(checkout.reference).catch(() => {});
           const me = await refresh();
           if (me?.isPremium) {
+            removePendingCheckout(checkout.reference);
             if (claimConfirmation()) router.replace('/premium/success');
             return;
           }
@@ -81,6 +88,7 @@ export default function PaymentProcessingScreen() {
     })();
     return () => {
       cancelled.current = true;
+      endInFlight();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

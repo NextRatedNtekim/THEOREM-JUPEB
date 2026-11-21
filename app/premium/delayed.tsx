@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Animated, Easing, Linking, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { usePremium, PREMIUM_PRICE_NGN } from '../../store/PremiumContext';
-import { getLastCheckout } from '../../lib/checkout';
+import { getLastCheckout, removePendingCheckout } from '../../lib/checkout';
 import { verifyPremiumPayment } from '../../services/account';
 import { supportWhatsAppUrl } from '../../constants/support';
 import { Clock, Check, Loader } from 'lucide-react-native';
@@ -37,7 +37,10 @@ export default function VerificationDelayedScreen() {
     if (checkout) await verifyPremiumPayment(checkout.reference).catch(() => {});
     const me = await refresh();
     setChecking(false);
-    if (me?.isPremium) router.replace('/premium/success');
+    if (me?.isPremium) {
+      if (checkout) removePendingCheckout(checkout.reference);
+      router.replace('/premium/success');
+    }
   };
 
   return (

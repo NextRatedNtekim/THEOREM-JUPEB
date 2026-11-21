@@ -5,7 +5,8 @@ import { GlassBackground } from '../components/ui/GlassBackground';
 import { GlassColors } from '../constants/glass-colors';
 import { usePremium } from '../store/PremiumContext';
 import { verifyPremiumPayment } from '../services/account';
-import { claimConfirmation, getLastCheckout, resetConfirmationClaim, setLastCheckout } from '../lib/checkout';
+import { claimConfirmation, getLastCheckout, readPendingCheckouts, removePendingCheckout, resetConfirmationClaim, setLastCheckout, trackCheckoutInFlight } from '../lib/checkout';
+import { useAuth } from '../store/AuthContext';
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_ATTEMPTS = 15; // ~30 seconds
@@ -25,6 +26,7 @@ const MAX_ATTEMPTS = 15; // ~30 seconds
 export default function PremiumReturnScreen() {
   const router = useRouter();
   const { refresh } = usePremium();
+  const { user } = useAuth();
   const { reference } = useLocalSearchParams<{ reference?: string }>();
   const started = useRef(false);
 
@@ -32,11 +34,17 @@ export default function PremiumReturnScreen() {
     if (started.current) return;
     started.current = true;
     let stopped = false;
+    const endInFlight = trackCheckoutInFlight();
 
     (async () => {
       // The reference from the link wins; fall back to the one saved when checkout began.
       const fromLink = typeof reference === 'string' ? reference : '';
-      const ref = fromLink || getLastCheckout()?.reference || '';
+      let ref = fromLink || getLastCheckout()?.reference || '';
+      // App was restarted by the return link: fall back to the reference saved before checkout.
+      if (!ref && user) {
+        const saved = await readPendingCheckouts(user.id);
+        ref = saved[saved.length - 1]?.reference ?? '';
+      }
       if (fromLink && getLastCheckout()?.reference !== fromLink) {
         setLastCheckout(fromLink);
         resetConfirmationClaim();
@@ -50,6 +58,7 @@ export default function PremiumReturnScreen() {
         }
         const me = await refresh();
         if (me?.isPremium) {
+          if (ref) removePendingCheckout(ref);
           if (claimConfirmation()) router.replace('/premium/success');
           return;
         }
@@ -60,6 +69,7 @@ export default function PremiumReturnScreen() {
 
     return () => {
       stopped = true;
+      endInFlight();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
