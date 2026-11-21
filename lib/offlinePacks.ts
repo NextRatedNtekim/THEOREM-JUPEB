@@ -23,14 +23,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiFetch, ApiError } from './api';
 import { supabase } from './supabase';
 import { OFFLINE_GRACE_MS } from '../constants/offline';
-import type { QuestionQuery } from '../services/content';
+import type { ImageSlot, QuestionQuery } from '../services/content';
 
 const ROOT = `${FileSystem.documentDirectory ?? ''}offline-packs/`;
 const META_PREFIX = 'theorem:offline-packs:';
 
 // ───────────── Types ─────────────
 
-export type PackImage = { id: string; slot: string; url: string; fileName: string; position: number };
+/** `slot` uses the same fixed list as the live questions API, so pack questions drop straight into the question screens. */
+export type PackImage = { id: string; slot: ImageSlot; url: string; fileName: string; position: number };
 
 /** A question as stored in a pack — the same raw shape the questions API returns, plus answers. */
 export type PackQuestion = {
