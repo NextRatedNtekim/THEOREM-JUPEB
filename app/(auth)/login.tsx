@@ -10,8 +10,7 @@ import { Colors } from '../../constants/colors';
 import { Typography } from '../../constants/typography';
 import { Layout, Spacing } from '../../constants/spacing';
 import { useAuth } from '../../store/AuthContext';
-import { isProfileComplete } from '../../lib/session';
-import { supabase } from '../../lib/supabase';
+import { getLocalUserId, isProfileComplete } from '../../lib/session';
 import { SocialButton } from '../../components/ui/SocialButton';
 
 export default function LoginScreen() {
@@ -36,8 +35,15 @@ export default function LoginScreen() {
       setLoading(false);
       return;
     }
-    const { data } = await supabase.auth.getUser();
-    const complete = data.user ? await isProfileComplete(data.user.id) : false;
+    // Local session read, not a network call: a dropped request here used to
+    // make an existing student look "new" and sent them into combination setup.
+    const userId = await getLocalUserId();
+    if (!userId) {
+      setFormError('You are signed in, but the app could not load your account. Please try again.');
+      setLoading(false);
+      return;
+    }
+    const complete = await isProfileComplete(userId);
     setLoading(false);
     router.replace(complete ? '/(tabs)' : '/combination/track');
   };
@@ -52,12 +58,12 @@ export default function LoginScreen() {
       setLoading(false);
       return;
     }
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) {
+    const userId = await getLocalUserId();
+    if (!userId) {
       setLoading(false); // user cancelled the Google screen
       return;
     }
-    const complete = await isProfileComplete(data.user.id);
+    const complete = await isProfileComplete(userId);
     setLoading(false);
     router.replace(complete ? '/(tabs)' : '/combination/track');
   };

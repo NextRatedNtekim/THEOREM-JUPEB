@@ -8,8 +8,7 @@ import { Colors } from '../../constants/colors';
 import { Typography } from '../../constants/typography';
 import { Layout, Spacing } from '../../constants/spacing';
 import { useAuth } from '../../store/AuthContext';
-import { isProfileComplete } from '../../lib/session';
-import { supabase } from '../../lib/supabase';
+import { getLocalUserId, isProfileComplete } from '../../lib/session';
 
 /** Auth scope: email + password, and Google OAuth — both real (see AuthContext). */
 export default function AuthWelcomeScreen() {
@@ -28,13 +27,13 @@ export default function AuthWelcomeScreen() {
       setGoogleLoading(false);
       return;
     }
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) {
+    const userId = await getLocalUserId();
+    if (!userId) {
       // User cancelled the Google screen — stay put, nothing to route to.
       setGoogleLoading(false);
       return;
     }
-    const complete = await isProfileComplete(data.user.id);
+    const complete = await isProfileComplete(userId);
     setGoogleLoading(false);
     router.replace(complete ? '/(tabs)' : '/combination/track');
   };

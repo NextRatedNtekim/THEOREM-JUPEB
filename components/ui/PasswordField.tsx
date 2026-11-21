@@ -10,10 +10,12 @@ type Props = {
   value: string;
   onChangeText: (text: string) => void;
   error?: string;
+  /** Quiet helper text shown under the field while there is no error. */
+  hint?: string;
   placeholder?: string;
 };
 
-export function PasswordField({ label, value, onChangeText, error, placeholder }: Props) {
+export function PasswordField({ label, value, onChangeText, error, hint, placeholder }: Props) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -29,13 +31,15 @@ export function PasswordField({ label, value, onChangeText, error, placeholder }
             placeholderTextColor={Colors.placeholder}
             style={styles.input}
             autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
           />
           <Pressable onPress={() => setVisible((v) => !v)} hitSlop={10}>
             <Text style={styles.toggle}>{visible ? 'Hide' : 'Show'}</Text>
           </Pressable>
         </View>
       </GlassSurface>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <Text style={styles.errorText}>{error}</Text> : hint ? <Text style={styles.hintText}>{hint}</Text> : null}
     </View>
   );
 }
@@ -61,6 +65,11 @@ const styles = StyleSheet.create({
   toggle: {
     ...Typography.bodySmall,
     color: Colors.primaryDark,
+  },
+  hintText: {
+    ...Typography.caption,
+    color: Colors.textSecondary,
+    marginTop: Spacing.xs,
   },
   errorText: {
     ...Typography.caption,

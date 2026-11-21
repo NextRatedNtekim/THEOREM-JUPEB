@@ -59,3 +59,20 @@ export function useTheme() {
   if (!ctx) throw new Error('useTheme must be used within ThemeProvider');
   return ctx;
 }
+
+const LIGHT_ONLY: ThemeContextValue = {
+  preference: 'light',
+  scheme: 'light',
+  colors: GlassColors,
+  setPreference: () => {},
+};
+
+/**
+ * Pins everything inside it to the light theme, whatever the device or the
+ * student's saved preference says. Used for the sign-in screens, which are
+ * designed light-only (dark text on light fields): without this, dark mode
+ * gave the input fields a dark fill while their text stayed dark.
+ */
+export function ForceLightTheme({ children }: { children: React.ReactNode }) {
+  return <ThemeContext.Provider value={LIGHT_ONLY}>{children}</ThemeContext.Provider>;
+}

@@ -11,8 +11,8 @@ import { Colors } from '../../constants/colors';
 import { Typography } from '../../constants/typography';
 import { Layout, Spacing } from '../../constants/spacing';
 import { useAuth } from '../../store/AuthContext';
-import { isProfileComplete } from '../../lib/session';
-import { supabase } from '../../lib/supabase';
+import { getLocalUserId, isProfileComplete } from '../../lib/session';
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../../lib/validation';
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -22,6 +22,7 @@ export default function SignUpScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const passwordsMismatch = confirmPassword.length > 0 && confirmPassword !== password;
 
@@ -31,8 +32,9 @@ export default function SignUpScreen() {
       setFormError('Enter an email and password.');
       return;
     }
-    if (password.length < 6) {
-      setFormError('Password must be at least 6 characters.');
+    const problem = passwordProblem(password);
+    if (problem) {
+      setFormError(problem);
       return;
     }
     if (passwordsMismatch) {
@@ -41,6 +43,7 @@ export default function SignUpScreen() {
     }
     setLoading(true);
     setFormError(null);
+    setNotice(null);
     const { error, needsEmailConfirmation } = await signUpWithEmail(email.trim(), password);
     setLoading(false);
     if (error) {
@@ -51,7 +54,7 @@ export default function SignUpScreen() {
       // Depends on the Supabase project's "Confirm email" auth setting —
       // see Remaining Setup. No session exists yet, so there's nothing
       // to route into; send the user back to log in once confirmed.
-      setFormError('Check your email to confirm your account, then log in.');
+      setNotice('Check your email to confirm your account, then log in.');
       return;
     }
     // A fresh signup always has an empty combination profile — the
@@ -71,15 +74,15 @@ export default function SignUpScreen() {
       setLoading(false);
       return;
     }
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) {
+    const userId = await getLocalUserId();
+    if (!userId) {
       setLoading(false); // user cancelled the Google screen
       return;
     }
     // Unlike email signup, a Google sign-in can belong to a RETURNING
     // user (they signed up with Google before) — so this has to check
     // completeness rather than assume a fresh combination flow.
-    const complete = await isProfileComplete(data.user.id);
+    const complete = await isProfileComplete(userId);
     setLoading(false);
     router.replace(complete ? '/(tabs)' : '/combination/track');
   };
@@ -97,7 +100,12 @@ export default function SignUpScreen() {
           autoCapitalize="none"
           keyboardType="email-address"
         />
-        <PasswordField label="Password" value={password} onChangeText={setPassword} />
+        <PasswordField
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          hint={`At least ${MIN_PASSWORD_LENGTH} characters, with a letter and a number.`}
+        />
         <PasswordField
           label="Confirm password"
           value={confirmPassword}
@@ -106,6 +114,7 @@ export default function SignUpScreen() {
         />
 
         {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
+        {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
 
         <PrimaryButton label="Sign Up" onPress={handleSignUp} loading={loading} style={{ marginTop: Spacing.sm }} />
 
@@ -125,6 +134,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.background },
   content: { padding: Layout.screenPadding },
   errorText: { ...Typography.bodySmall, color: Colors.error, marginBottom: Spacing.sm },
+  noticeText: { ...Typography.bodySmall, color: Colors.success, marginBottom: Spacing.sm },
   dividerRow: { flexDirection: 'row', alignItems: 'center', marginVertical: Spacing.lg },
   dividerLine: { flex: 1, height: 1, backgroundColor: Colors.border },
   dividerText: { ...Typography.bodySmall, color: Colors.textSecondary, marginHorizontal: Spacing.md },

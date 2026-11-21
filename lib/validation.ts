@@ -36,3 +36,17 @@ export function isStrongEnoughPassword(password: string): boolean {
 export function passwordRequirementsMessage(): string {
   return `Password must be at least ${MIN_PASSWORD_LENGTH} characters and include a letter and a number.`;
 }
+
+/**
+ * Specific, honest message for the first thing wrong with a password, or
+ * null when it passes. Each rule has its own message so the screen never
+ * says "too short" about a password that is long enough.
+ */
+export function passwordProblem(password: string): string | null {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+  }
+  if (!/[A-Za-z]/.test(password)) return 'Password must include at least one letter.';
+  if (!/[0-9]/.test(password)) return 'Password must include at least one number.';
+  return null;
+}

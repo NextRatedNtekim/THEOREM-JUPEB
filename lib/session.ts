@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCombinationState } from '../services/setup';
+import { readPersistedSession, supabase } from './supabase';
 
 /**
  * Local "this student finished setup" marker.
@@ -90,4 +91,45 @@ export function routeForCompletion(result: ProfileCompletionResult): '/(tabs)' |
   if (result.status === 'complete') return '/(tabs)';
   if (result.status === 'incomplete') return '/combination/track';
   return null;
+}
+
+/**
+ * The signed-in user's id, read from the LOCAL session (no network).
+ *
+ * Login screens used to call supabase.auth.getUser() right after signing in.
+ * That is a network request: when it failed on a weak connection, a student
+ * who had just logged in successfully was treated as "no user" and pushed
+ * through combination setup (or left stuck on the login screen).
+ */
+export async function getLocalUserId(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user?.id) return data.session.user.id;
+  } catch {
+    /* fall through to the raw stored session */
+  }
+  return (await readPersistedSession())?.user?.id ?? null;
+}
+
+/**
+ * "Has this device already shown the intro slides?" Kept across sign-outs on
+ * purpose: a signed-out student should land on the sign-in options, not be
+ * sent through the intro again on every cold start.
+ */
+const ONBOARDING_SEEN_KEY = 'theorem:onboarding-seen';
+
+export async function markOnboardingSeen(): Promise<void> {
+  try {
+    await AsyncStorage.setItem(ONBOARDING_SEEN_KEY, '1');
+  } catch {
+    /* best-effort */
+  }
+}
+
+export async function hasSeenOnboarding(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(ONBOARDING_SEEN_KEY)) === '1';
+  } catch {
+    return false;
+  }
 }

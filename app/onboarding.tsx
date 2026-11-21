@@ -11,7 +11,7 @@ import { Typography } from '../constants/typography';
 import { Layout, Spacing } from '../constants/spacing';
 import { DEV_AUTO_SIGN_IN_EMAIL, DEV_AUTO_SIGN_IN_PASSWORD } from '../constants/devConfig';
 import { useAuth } from '../store/AuthContext';
-import { isProfileComplete } from '../lib/session';
+import { isProfileComplete, markOnboardingSeen } from '../lib/session';
 import { supabase } from '../lib/supabase';
 
 type Slide = { key: string; title: string; body: string; image?: any };
@@ -39,6 +39,7 @@ export default function OnboardingScreen() {
 
   const finish = async () => {
     if (bypassing) return;
+    markOnboardingSeen();
     // Dev-only: if a test account is configured, sign straight in with
     // it and skip the (auth) screens entirely — see constants/devConfig.
     if (DEV_AUTO_SIGN_IN_EMAIL && DEV_AUTO_SIGN_IN_PASSWORD) {

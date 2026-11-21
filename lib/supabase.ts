@@ -1,7 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type Session } from '@supabase/supabase-js';
 import Constants from 'expo-constants';
 import type { Database } from './database.types';
 
@@ -33,9 +33,26 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+/**
+ * The key Supabase stores the session under. This is EXACTLY the library's
+ * own default (`sb-<project-ref>-auth-token`), spelled out so the app can
+ * also read the saved login directly when the network is too slow to let
+ * Supabase restore it (see readPersistedSession). Existing logins are
+ * untouched because the key does not change.
+ */
+function defaultStorageKey(url: string): string | undefined {
+  try {
+    return `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+  } catch {
+    return undefined;
+  }
+}
+export const AUTH_STORAGE_KEY = defaultStorageKey(supabaseUrl ?? '');
+
 export const supabase = createClient<Database>(supabaseUrl ?? '', supabaseAnonKey ?? '', {
   auth: {
     storage: AsyncStorage,
+    storageKey: AUTH_STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
@@ -59,5 +76,27 @@ AppState.addEventListener('change', (state) => {
   if (state === 'active') supabase.auth.startAutoRefresh();
   else supabase.auth.stopAutoRefresh();
 });
+
+/**
+ * Reads the saved login straight from local storage, with NO network call.
+ *
+ * supabase.auth.getSession() refreshes an expired access token over the
+ * network first. On a weak connection that can hang or fail even though the
+ * student's login is perfectly valid. This lets the app start them signed in
+ * anyway; Supabase keeps retrying the refresh in the background, and if the
+ * login is genuinely dead it signs the student out then.
+ */
+export async function readPersistedSession(): Promise<Session | null> {
+  if (!AUTH_STORAGE_KEY) return null;
+  try {
+    const raw = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.refresh_token && parsed?.access_token && parsed?.user?.id) return parsed as Session;
+  } catch {
+    /* unreadable → treat as no saved login */
+  }
+  return null;
+}
 
 export const AVATAR_BUCKET = 'avatars';

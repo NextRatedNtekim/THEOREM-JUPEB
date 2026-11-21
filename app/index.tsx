@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { TheoremMark } from '../components/ui/TheoremMark';
 import { Typography } from '../constants/typography';
-import { checkProfileCompletion, type ProfileCompletionResult } from '../lib/session';
+import { checkProfileCompletion, hasSeenOnboarding, type ProfileCompletionResult } from '../lib/session';
 import { useAuth } from '../store/AuthContext';
 import { DEV_SKIP_TO_TABS } from '../constants/devConfig';
 
@@ -95,8 +95,15 @@ export default function SplashScreen() {
     userRef.current = user;
   }, [status, user]);
 
-  const goTo = (profileState: ProfileState) => {
+  const goTo = async (profileState: ProfileState) => {
     if (navigated.current) return;
+    // FIX (stay signed in): if the saved login is still being restored (status
+    // 'loading') we do NOT know the student is signed out. The safety ceiling
+    // used to fire here and treat "still loading" as "signed out", sending
+    // returning students to the intro screens on slow networks. Wait instead;
+    // the status effect below calls goTo as soon as the answer is known (the
+    // restore is time-boxed in AuthContext, so this cannot hang).
+    if (statusRef.current === 'loading') return;
     navigated.current = true;
 
     // Only a DEFINITE 'incomplete' answer sends a signed-in student to
@@ -106,8 +113,12 @@ export default function SplashScreen() {
     // app: a returning student must never be pushed back through setup
     // over a slow or failed request.
     const signedIn = statusRef.current === 'authenticated' && !!userRef.current;
+    // A signed-out student who has already seen the intro slides goes straight
+    // to the sign-in options instead of the intro on every cold start.
     const target = !signedIn
-      ? '/onboarding'
+      ? (await hasSeenOnboarding())
+        ? '/(auth)/welcome'
+        : '/onboarding'
       : profileState === 'incomplete'
       ? '/combination/track'
       : '/(tabs)';
