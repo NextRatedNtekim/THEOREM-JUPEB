@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Crown, Download, MessageCircle, RefreshCw } from 'lucide-react-native';
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassBackground } from '../../components/ui/GlassBackground';
@@ -8,7 +8,9 @@ import { GlassSurface } from '../../components/ui/GlassSurface';
 import { GlassTopBar } from '../../components/ui/GlassTopBar';
 import { type GlassColorSet } from '../../constants/glass-colors';
 import { supportWhatsAppUrl } from '../../constants/support';
-import { usePremium } from '../../store/PremiumContext';
+import { shareReceipts } from '../../lib/receipts';
+import { useAuth } from '../../store/AuthContext';
+import { usePremium, type Payment } from '../../store/PremiumContext';
 import { useTheme } from '../../store/ThemeContext';
 
 /** Matches Screen 28. Real data from PremiumContext where it exists. */
@@ -16,7 +18,31 @@ export default function SubscriptionPaymentsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { isPremium, activatedAt, expiresAt, amountPaid } = usePremium();
+  const { isPremium, activatedAt, expiresAt, amountPaid, payments } = usePremium();
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+
+  // Newest first. Only payments the server actually recorded get a receipt.
+  const history = useMemo(
+    () => [...payments].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [payments]
+  );
+
+  const getReceipts = async (list: Payment[]) => {
+    if (busy) return;
+    if (list.length === 0) {
+      Alert.alert('No receipts yet', 'Receipts are created for payments made through Paystack in the app. If you paid and do not see it here, tap Payment support.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await shareReceipts(list, user?.email ?? null);
+    } catch (e) {
+      Alert.alert('Could not create the receipt', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const fmt = (d: Date | null) => d?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) ?? '—';
 
@@ -53,21 +79,40 @@ export default function SubscriptionPaymentsScreen() {
 
             <Text style={[styles.sectionLabel, { color: colors.inkSoft }]}>PAYMENT HISTORY</Text>
             <GlassSurface borderRadius={16} style={{ marginBottom: 20 }}>
-              <View style={styles.historyRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.historyTitle, { color: colors.ink }]}>Premium — 9 months</Text>
-                  <Text style={[styles.historyMeta, { color: colors.inkSoft }]}>{fmt(activatedAt)} · Paystack</Text>
+              {history.length > 0 ? (
+                history.map((p, i) => (
+                  <View key={p.reference} style={[styles.historyRow, i < history.length - 1 && styles.detailRowBorder]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.historyTitle, { color: colors.ink }]}>Premium — 9 months</Text>
+                      <Text style={[styles.historyMeta, { color: colors.inkSoft }]}>{fmt(new Date(p.createdAt))} · Paystack</Text>
+                    </View>
+                    <Text style={[styles.historyAmount, { color: colors.forest1 }]}>₦{(p.amountKobo / 100).toLocaleString()}</Text>
+                    <Pressable
+                      style={styles.receiptBtn}
+                      hitSlop={8}
+                      onPress={() => getReceipts([p])}
+                      accessibilityRole="button"
+                      accessibilityLabel="Download receipt"
+                    >
+                      <Download size={16} color={colors.forest1} strokeWidth={2} />
+                    </Pressable>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.historyRow}>
+                  <Text style={[styles.historyMeta, { color: colors.inkSoft, flex: 1, lineHeight: 16 }]}>
+                    No Paystack payment is recorded on this account, so there is no receipt to download.
+                  </Text>
                 </View>
-                <Text style={[styles.historyAmount, { color: colors.forest1 }]}>₦{amountPaid.toLocaleString()}</Text>
-              </View>
+              )}
             </GlassSurface>
 
             <View style={{ gap: 8 }}>
               <ActionRow icon={RefreshCw} label="Renew premium early" onPress={() => router.push('/premium/upgrade')} colors={colors} />
               <ActionRow
                 icon={Download}
-                label="Download all receipts"
-                onPress={() => Alert.alert('Coming soon', 'Receipt downloads will be available once billing history is backed by a real backend.')}
+                label={busy ? 'Preparing receipt…' : history.length > 1 ? 'Download all receipts' : 'Download receipt'}
+                onPress={() => getReceipts(history)}
                 colors={colors}
               />
               {supportWhatsAppUrl() && <ActionRow icon={MessageCircle} label="Payment support" onPress={() => Linking.openURL(supportWhatsAppUrl()!)} colors={colors} />}
@@ -132,6 +177,7 @@ const styles = StyleSheet.create({
   historyRow: { flexDirection: 'row', alignItems: 'center', padding: 14 },
   historyTitle: { fontSize: 13, fontFamily: 'Manrope_800ExtraBold' },
   historyMeta: { fontSize: 11, fontFamily: 'Manrope_600SemiBold', opacity: 0.6, marginTop: 1 },
+  receiptBtn: { width: 32, height: 32, borderRadius: 10, marginLeft: 12, backgroundColor: 'rgba(159,203,46,0.28)', alignItems: 'center', justifyContent: 'center' },
   historyAmount: { fontSize: 13.5, fontFamily: 'Manrope_800ExtraBold' },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   actionIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(159,203,46,0.28)', alignItems: 'center', justifyContent: 'center' },
