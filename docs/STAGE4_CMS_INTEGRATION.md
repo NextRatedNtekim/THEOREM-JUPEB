@@ -260,3 +260,20 @@ logo-then-label layout (12/10/12), system font for the label. Email uses a real 
 **Phase 1b.** Library (PDF 02): removed the inert Search button (the app has no search, so a dead button was fake behaviour), hero card uses the
 bright brand gradient in both themes so its dark text always has contrast, chevrons raised from 40% to 75% so rows read as tappable.
 Bottom padding on every tab/stack screen raised (130 → 170) so the floating tab bar never covers the last card or the Log out row.
+
+# docs need
+
+EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+
+
+EXPO_PUBLIC_API_BASE_URL=https://your-cms.vercel.app
+
+# ── Optional: support + legal + community (rows are hidden until set) ──
+# Support WhatsApp number, digits only with country code: 2348012345678
+EXPO_PUBLIC_SUPPORT_WHATSAPP=
+EXPO_PUBLIC_PRIVACY_URL=
+EXPO_PUBLIC_TERMS_URL=
+EXPO_PUBLIC_INSTAGRAM_URL=
+EXPO_PUBLIC_TIKTOK_URL=
+EXPO_PUBLIC_WHATSAPP_GROUP_URL=
